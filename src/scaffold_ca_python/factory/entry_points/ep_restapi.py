@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, ClassVar, override
 from rich.markup import escape
 
 from scaffold_ca_python.core.project_detector import resolve_tests_root
-from scaffold_ca_python.factory.dependencies import RESTAPI_RUNTIME
+from scaffold_ca_python.factory.dependencies import HTTPX2, RESTAPI_RUNTIME
 from scaffold_ca_python.factory.entry_points.base import (
     EntryPointConflict,
     EntryPointFactory,
@@ -73,10 +73,10 @@ class EntryPointRestApi(EntryPointFactory):
         )
         builder.add_rendered(test_app_path, tpl("test_app.py.jinja2"), ctx_dict)
 
-        # Delete main.py
         builder.delete_file(main_py)
 
         for dep in RESTAPI_RUNTIME:
             builder.add_dependency(dep)
+        builder.add_dependency(HTTPX2, group="test")
 
         builder.set_project_script()

@@ -18,6 +18,7 @@ def _make_mock_mcp() -> tuple[MagicMock, dict[str, object]]:
         def wrapper(fn: object) -> object:
             registered[uri] = fn
             return fn
+
         return wrapper
 
     mock.resource = resource_decorator

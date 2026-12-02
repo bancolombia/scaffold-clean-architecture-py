@@ -261,7 +261,7 @@ def test_append_dry_run_returns_path_without_writing(tmp_path: Path) -> None:
     assert target.read_text() == original
 
 
-# : delete ordering and mutation order
+# delete ordering and mutation order
 
 
 def test_deletes_happen_after_creates(tmp_path: Path) -> None:

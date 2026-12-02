@@ -242,7 +242,7 @@ def test_pending_properties_return_copies(tmp_path: Path) -> None:
     assert builder.pending_group_dependencies == {"test": ["respx>=0.22"]}
 
 
-# : set_project_script API
+# set_project_script API
 
 
 def _write_pyproject_with_scripts(root: Path) -> None:

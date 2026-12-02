@@ -30,6 +30,8 @@ dependencies = [
     "tomli-w~=1.2.0",
     "typer~=0.27.2",
     "rich~=15.0.0",
+    # Formats generated code after writing it; pin matches the generated project's ruff.
+    "ruff~=0.16.8",
 ]
 
 [dependency-groups]

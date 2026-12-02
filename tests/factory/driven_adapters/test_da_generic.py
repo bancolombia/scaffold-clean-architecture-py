@@ -86,7 +86,7 @@ def test_generic_adapter_template_has_injectable(tmp_path: Path) -> None:
     assert "wireup" in content or "@injectable" in content, "Generic adapter must have @injectable"
 
 
-# : gda --gateway binds adapter to gateway interface
+# gda --gateway binds adapter to gateway interface
 
 
 def test_generic_adapter_with_gateway_uses_as_type(tmp_path: Path) -> None:

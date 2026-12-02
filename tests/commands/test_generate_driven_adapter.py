@@ -9,8 +9,6 @@ from tests.helpers import strip_ansi
 
 runner = CliRunner()
 
-# Fixtures
-
 # rest-consumer type
 
 
@@ -53,9 +51,6 @@ def test_dry_run_prints_sqlalchemy_paths(project_root: Path) -> None:
     out = strip_ansi(result.output)
     assert "sqlalchemy_config" in out
     assert "driven_adapters/sqlalchemy" in out
-
-
-# secrets type
 
 
 # generic type
@@ -126,7 +121,7 @@ def test_duplicate_adapter_dir_exits_1(project_root: Path) -> None:
     assert result.exit_code == 1
 
 
-# : Auto-inject dependencies
+# Auto-inject dependencies
 
 
 def test_rest_consumer_injects_httpx(project_root: Path) -> None:
@@ -187,7 +182,7 @@ def test_dry_run_prints_deps_to_inject(project_root: Path) -> None:
     assert "[dependency-groups.test]" in result.output
 
 
-# : gda --help epilog
+# gda --help epilog
 
 
 def test_gda_help_shows_type_descriptions() -> None:
@@ -207,8 +202,6 @@ def test_gda_help_contains_custom_adapter_description() -> None:
     assert result.exit_code == 0
     assert "Custom adapter" in result.output
 
-
-# : no-args → help
 
 # dry-run shows sqlalchemy_models path
 

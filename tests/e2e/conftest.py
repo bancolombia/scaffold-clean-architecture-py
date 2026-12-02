@@ -17,7 +17,7 @@ def scaffold_in(project_dir: Path, *args: str) -> object:
     return invoke_in(project_dir, *args)
 
 
-def run_quality_checks(project_dir: Path) -> None:
+def run_quality_checks(project_dir: Path, *, forbid_testclient_warning: bool = True) -> None:
     """Run ruff, mypy, pytest, and scaffold vs on a generated project (uses its venv via uv)."""
     env = os.environ.copy()
     env.pop("VIRTUAL_ENV", None)
@@ -31,6 +31,8 @@ def run_quality_checks(project_dir: Path) -> None:
     for cmd in cmds:
         result = subprocess.run(cmd, cwd=project_dir, capture_output=True, text=True, env=env)
         assert result.returncode == 0, f"{' '.join(cmd)} failed:\n{result.stdout}\n{result.stderr}"
+        if forbid_testclient_warning and "pytest" in cmd:
+            assert "StarletteDeprecationWarning" not in result.stdout + result.stderr, result.stdout
     vs = scaffold_in(project_dir, "vs")
     assert vs.exit_code == 0, f"scaffold vs failed:\n{vs.output}"  # type: ignore[attr-defined]
 
@@ -56,3 +58,37 @@ def uv_sync_project(tmp_path_factory: pytest.TempPathFactory) -> Callable[[Path]
             pytest.skip(f"uv sync failed (check network or TLS configuration): {detail or 'no output'}")
 
     return _sync
+
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _require_step(result: subprocess.CompletedProcess[str], step: str) -> None:
+    if result.returncode == 0:
+        return
+    detail = (result.stderr or result.stdout or "").strip()[-800:]
+    if os.environ.get("CI"):
+        pytest.fail(f"{step} failed in CI:\n{result.stdout}\n{result.stderr}")
+    pytest.skip(f"{step} failed (check network or TLS configuration): {detail or 'no output'}")
+
+
+@pytest.fixture(scope="session")
+def installed_scaffold(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Build the wheel and install it as an isolated uv tool, like users and pipelines do."""
+    root = tmp_path_factory.mktemp("installed-cli")
+    env = os.environ.copy()
+    env.pop("VIRTUAL_ENV", None)
+    env["UV_TOOL_DIR"] = str(root / "tools")
+    env["UV_TOOL_BIN_DIR"] = str(root / "bin")
+    build = subprocess.run(
+        ["uv", "build", "--wheel", "--out-dir", str(root / "dist")],
+        cwd=_REPO_ROOT,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    _require_step(build, "uv build")
+    wheel = next((root / "dist").glob("*.whl"))
+    install = subprocess.run(["uv", "tool", "install", str(wheel)], capture_output=True, text=True, env=env)
+    _require_step(install, "uv tool install")
+    return root / "bin" / "scaffold"

@@ -153,6 +153,8 @@ These rules come from the constitution and are enforced by tools, so CI fails wh
 Guidelines:
 - Keep the default suite fast. Tests that invoke `uv` for real belong in `tests/e2e/`, and every module there declares `pytestmark = pytest.mark.e2e` (enforced by `tests/test_source_hygiene.py`). Mock `subprocess.run` in unit tests.
 - Every template group needs rendering tests in `tests/templates/` that assert key names, imports and async syntax.
+- Generated code must be lint-clean **before** the CLI's post-generation formatting runs. `tests/templates/test_generated_code_lint.py` generates one project per scenario with that formatting disabled and runs the generated project's `ruff check` and `ruff format --check`; it also fails if a `*.py.jinja2` template is not exercised by any scenario. Add a scenario when you add a template or an option that changes its output; list a template in `_EXCLUDED` only if no command renders it, with the reason.
+- `tests/e2e/test_installed_cli.py` builds the wheel and installs it as an isolated `uv tool`, so it runs the CLI exactly as users and pipelines do. Keep at least one scenario per entry-point family there.
 - Follow pytest idioms (`PT`): one condition per `assert`, `pytest.raises` with `match=` or a specific exception, tuple `parametrize` names.
 - When a command creates, removes or renames files, update `tests/factory/fixtures/dry_run_baseline.json`. `tests/factory/test_dry_run_parity.py` compares the dry-run output with it.
 

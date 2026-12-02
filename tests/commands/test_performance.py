@@ -30,7 +30,7 @@ def bench_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return project_dir
 
 
-# : Generation commands under 3 s
+# Generation commands under 3 s
 
 
 def test_gm_performance(benchmark: pytest.fixture, bench_project: Path) -> None:  # type: ignore[type-arg]
@@ -93,7 +93,7 @@ def test_gh_performance(benchmark: pytest.fixture, bench_project: Path) -> None:
         assert benchmark.stats["mean"] < 3.0  # type: ignore[index]
 
 
-# : vs under 5 s on a project with 200 Python files
+# vs under 5 s on a project with 200 Python files
 
 
 @pytest.fixture

@@ -11,13 +11,8 @@ from starlette.routing import Mount
 from wireup import inject_from_container
 
 from {{ project.python_package }}.application.config.wiring import create_container
-from {{ project.python_package }}.infrastructure.entry_points.mcp_server import routes, tools
-{%- if with_resources %}
-from {{ project.python_package }}.infrastructure.entry_points.mcp_server import resources
-{%- endif %}
-{%- if with_prompts %}
-from {{ project.python_package }}.infrastructure.entry_points.mcp_server import prompts
-{%- endif %}
+{%- set mcp_modules = ["routes", "tools"] + (["resources"] if with_resources else []) + (["prompts"] if with_prompts else []) %}
+from {{ project.python_package }}.infrastructure.entry_points.mcp_server import {{ mcp_modules | sort | join(", ") }}
 
 # Module-level FastMCP instance; infrastructure routes (health check, etc.) are bound here.
 mcp: FastMCP = FastMCP("{{ project.name }}", stateless_http=True)

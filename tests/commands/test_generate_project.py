@@ -50,11 +50,11 @@ def test_creates_config_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     assert (root / "README.md").exists()
     assert (root / ".gitignore").exists()
     assert (root / "mypy.ini").exists()
-    # : Docker and Python version files
+    # Docker and Python version files
     assert (root / "Dockerfile").exists()
     assert (root / ".dockerignore").exists()
     assert (root / ".python-version").exists()
-    # : No .ruff.toml
+    # No .ruff.toml
     assert not (root / ".ruff.toml").exists()
 
 
@@ -123,7 +123,7 @@ def test_package_flag_is_not_accepted(tmp_path: Path, monkeypatch: pytest.Monkey
     assert result.exit_code != 0
 
 
-# : clean-architecture command
+# clean-architecture command
 
 
 def test_clean_architecture_creates_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -171,7 +171,7 @@ def test_ca_help_identical_to_clean_architecture_help() -> None:
     assert _normalise(r_ca.output) == _normalise(r_clean.output)
 
 
-# : ca alias and generate-project tombstone
+# ca alias and generate-project tombstone
 
 
 def test_ca_alias_creates_project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -263,9 +263,7 @@ def test_kebab_name_generates_snake_case_files(tmp_path: Path, monkeypatch: pyte
             assert "-" not in stem
 
 
-# : injection test — renderer and writer are used when injected
-
-#  (028): wireup project layout (must FAIL before -)
+# wireup project layout
 
 
 def test_ca_generates_wiring_py(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -337,7 +335,7 @@ def test_ca_pyproject_disables_tc_rule(tmp_path: Path, monkeypatch: pytest.Monke
     assert "TC" in content, "TC rule ignore not found"
 
 
-# : injection test — renderer and writer are used when injected
+# injection test — renderer and writer are used when injected
 
 
 def test_generate_project_uses_injected_renderer_and_writer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -367,7 +365,7 @@ def test_generate_project_uses_injected_renderer_and_writer(tmp_path: Path, monk
     assert FakeWriter.called, "Expected the injected writer to be called"
 
 
-# : wiring.py uses injectables= (not deprecated service_modules=)
+# wiring.py uses injectables= (not deprecated service_modules=)
 
 
 def test_wiring_uses_injectables_param(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -86,9 +86,6 @@ def test_restapi_gep_twice_does_not_overwrite_app_py(project_root: Path) -> None
     assert app_py.read_text() == original_content
 
 
-# test files emitted by gep --type restapi
-
-
 # Existing file-existence tests
 
 
@@ -127,9 +124,6 @@ def test_swagger_injects_routes(project_root: Path, swagger_file: Path) -> None:
     assert '"/health"' in content
 
 
-# agent type
-
-
 # mcp type
 
 
@@ -166,9 +160,6 @@ def test_mcp_prompts_flag_rejected_for_agent_type(project_root: Path) -> None:
     result = runner.invoke(app, ["gep", "--type", "agent", "--with-prompts"])
     assert result.exit_code == 1
     assert "only valid with --type mcp" in result.output
-
-
-# generic type
 
 
 # Alias
@@ -222,7 +213,7 @@ def test_duplicate_entry_point_exits_1(project_root: Path) -> None:
     assert result.exit_code == 1
 
 
-# : main.py overwritten (agent / mcp / generic only)
+# main.py overwritten (agent / mcp / generic only)
 
 
 def test_agent_replaces_main_py_with_server_py(project_root: Path) -> None:
@@ -266,7 +257,7 @@ def test_dry_run_does_not_create_main_py(project_root: Path) -> None:
     assert not (project_root / "src" / "my_app" / "main.py").exists()
 
 
-# : Auto-inject dependencies
+# Auto-inject dependencies
 
 
 def test_restapi_injects_fastapi_and_uvicorn(project_root: Path) -> None:
@@ -352,9 +343,6 @@ def test_gep_help_contains_examples_section() -> None:
     result = runner.invoke(app, ["gep", "--help"])
     assert result.exit_code == 0
     assert "Examples" in result.output
-
-
-# no-args → help
 
 
 # compatibility guard
@@ -558,7 +546,7 @@ def test_mcp_app_py_with_resources_contains_bind_resources(project_root: Path) -
     assert "bind_resources" in app_py.read_text(encoding="utf-8")
 
 
-# User Story 1: --add-tool happy path
+# --add-tool happy path
 
 
 def test_add_tool_full_flag_invocation(mcp_project: Path) -> None:
@@ -1206,7 +1194,7 @@ def test_add_tool_guard_ordering_structure_before_duplicate(mcp_project: Path) -
     assert "tool named 'create_file' already exists" not in output
 
 
-# : User Story 3 - --dry-run Preview (-)
+# --dry-run preview
 
 
 def test_add_tool_dry_run_shows_preview_without_modifying_files(mcp_project: Path) -> None:
@@ -1355,3 +1343,30 @@ def test_mcp_app_uses_inject_from_container(tmp_path: Path, monkeypatch: pytest.
     content = app_file.read_text()
     assert "inject_from_container" in content, "mcp app.py must use inject_from_container"
     assert "container.wire(" not in content
+
+
+# httpx2 for Starlette's TestClient
+
+
+def _dependency_tables(project_root: Path) -> tuple[list[str], list[str]]:
+    import tomllib
+
+    with (project_root / "pyproject.toml").open("rb") as fh:
+        data = tomllib.load(fh)
+    runtime = [d for d in data["project"].get("dependencies", []) if isinstance(d, str)]
+    test_group = [d for d in data.get("dependency-groups", {}).get("test", []) if isinstance(d, str)]
+    return runtime, test_group
+
+
+@pytest.mark.parametrize("type_", ["restapi", "mcp", "agent"])
+def test_entry_points_with_testclient_add_httpx2_to_test_group(project_root: Path, type_: str) -> None:
+    runner.invoke(app, ["gep", "--type", type_], catch_exceptions=False)
+    runtime, test_group = _dependency_tables(project_root)
+    assert any(d.startswith("httpx2~=") for d in test_group)
+    assert not any(d.startswith("httpx2") for d in runtime)
+
+
+def test_generic_entry_point_does_not_add_httpx2(project_root: Path) -> None:
+    runner.invoke(app, ["gep", "--type", "generic"], catch_exceptions=False)
+    runtime, test_group = _dependency_tables(project_root)
+    assert not any(d.startswith("httpx2") for d in runtime + test_group)

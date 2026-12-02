@@ -35,7 +35,7 @@ def test_snake_case_single_word() -> None:
     assert to_snake_case("Order") == "order"
 
 
-# :  — to_snake_case normalises hyphens
+# to_snake_case normalises hyphens
 def test_to_snake_case_from_kebab() -> None:
     assert to_snake_case("my-project") == "my_project"
 
@@ -86,7 +86,7 @@ def test_pascal_case_multiple_underscores() -> None:
     assert to_pascal_case("create_order_use_case") == "CreateOrderUseCase"
 
 
-# :  — to_pascal_case works correctly after kebab normalisation
+# to_pascal_case works correctly after kebab normalisation
 def test_to_pascal_case_from_snake_after_kebab_normalisation() -> None:
     assert to_pascal_case(to_snake_case("my-model")) == "MyModel"
     assert to_pascal_case(to_snake_case("my-order-service")) == "MyOrderService"
@@ -132,7 +132,7 @@ def test_validate_name_rejects_path_traversal() -> None:
         validate_name("../etc/passwd")
 
 
-# : additional  edge cases
+# additional edge cases
 def test_validate_name_accepts_multi_word_kebab() -> None:
     assert validate_name("my-order-service") == "my-order-service"
 

@@ -111,13 +111,25 @@ def print_pending_dependencies(builder: ModuleBuilder) -> None:
         console.print(f"[dim]Would add to {target}: {escape(', '.join(pkgs))}[/dim]")
 
 
+def _ruff_available() -> bool:
+    import importlib.util
+
+    return importlib.util.find_spec("ruff") is not None
+
+
 def auto_format_project(project_root: Path, paths: list[Path] | None = None) -> None:
     """Run ruff check --fix (I rules) then ruff format on *paths* (default: whole project), best-effort.
 
-    Silently skips when ruff is not importable in the active interpreter.
+    Warns and skips when ruff is not importable in the active interpreter.
     """
     import sys
 
+    if not _ruff_available():
+        console.print(
+            "[yellow]⚠[/yellow] ruff is not available, so generated files were not formatted.\n"
+            "  [dim]Hint:[/dim] Run 'uv run ruff check --select I --fix . && uv run ruff format .' in the project."
+        )
+        return
     if paths is None:
         targets = ["."]
     else:
@@ -201,6 +213,24 @@ def require_wireup_project(ctx: ProjectContext) -> None:
             "[dim]This scaffolder only modifies wireup projects (1.0.0+). "
             f"{_LEGACY_MIGRATION_HINT}[/dim]"
         )
+
+
+def list_gateways(src_pkg_root: Path) -> list[str]:
+    """Return the sorted gateway module names under domain/model/*/gateways/."""
+    gateways_base = src_pkg_root / "domain" / "model"
+    if not gateways_base.is_dir():
+        return []
+    return sorted(p.stem for p in gateways_base.glob("*/gateways/*.py") if p.stem != "__init__")
+
+
+def gateway_not_found_hint(src_pkg_root: Path, *, retry: str = "") -> str:
+    """Hint for an unknown gateway: list the existing ones and the naming convention."""
+    available = list_gateways(src_pkg_root)
+    if available:
+        hint = f"Available gateways: {', '.join(available)}. 'scaffold gm --name <model>' creates '<model>_repository'."
+    else:
+        hint = "No gateways yet. Run 'scaffold gm --name <model>' to create one."
+    return f"{hint} {retry}".rstrip()
 
 
 def find_gateway(src_pkg_root: Path, gateway_name: str) -> str | None:

@@ -15,6 +15,7 @@ from scaffold_ca_python.commands._shared import (
     ensure_absent,
     fail,
     find_gateway,
+    gateway_not_found_hint,
     print_dry_run_tree,
     print_pending_dependencies,
     register_with_alias,
@@ -63,7 +64,7 @@ def _apply_gateway_param(builder: ModuleBuilder, src_pkg_root: Path, gateway: st
     if model_module is None:
         fail(
             f"Gateway '{gateway}' not found in domain/model/*/gateways/.",
-            hint="Run 'scaffold gm --name <model>' to create a model with a gateway first.",
+            hint=gateway_not_found_hint(src_pkg_root),
         )
     builder.add_param(
         "gateway",

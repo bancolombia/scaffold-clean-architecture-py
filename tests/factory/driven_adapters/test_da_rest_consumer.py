@@ -164,7 +164,7 @@ def test_rest_consumer_settings_file_generated(tmp_path: Path) -> None:
     assert "base_url" in combined.lower(), "Settings must have a base_url field"
 
 
-#  (.3): Template quality — imports, conftest, no **kwargs
+# Template quality — imports, conftest, no **kwargs
 
 
 def _render_adapter(tmp_path: Path, gateway: object | None = None) -> str:
@@ -188,16 +188,16 @@ def _render_adapter(tmp_path: Path, gateway: object | None = None) -> str:
 
 
 def test_rest_consumer_import_block_is_ruff_compatible(tmp_path: Path) -> None:
-    """Without gateway, adapter has only third-party imports before the class (ruff I001)."""
+    """Without gateway, two blank lines separate the imports from the class decorator (ruff I001)."""
     content = _render_adapter(tmp_path)
     lines = content.splitlines()
     wireup_idx = next(i for i, ln in enumerate(lines) if ln == "import wireup")
-    assert lines[wireup_idx + 1] == ""
-    assert lines[wireup_idx + 2].startswith("@wireup"), content
+    assert lines[wireup_idx + 1 : wireup_idx + 3] == ["", ""], content
+    assert lines[wireup_idx + 3].startswith("@wireup"), content
 
 
 def test_rest_consumer_gateway_import_block_is_ruff_compatible(tmp_path: Path) -> None:
-    """With gateway, domain import precedes settings import in the first-party block."""
+    """With gateway, a blank line separates third-party and first-party imports (ruff I001)."""
     from types import SimpleNamespace
 
     gw = SimpleNamespace(
@@ -208,7 +208,10 @@ def test_rest_consumer_gateway_import_block_is_ruff_compatible(tmp_path: Path) -
     content = _render_adapter(tmp_path, gateway=gw)
     lines = content.splitlines()
     wireup_idx = next(i for i, ln in enumerate(lines) if ln == "import wireup")
-    assert "gateways.book_repository" in lines[wireup_idx + 1]
+    assert lines[wireup_idx + 1] == "", content
+    assert "gateways.book_repository" in lines[wireup_idx + 2]
+    assert lines[wireup_idx + 3 : wireup_idx + 5] == ["", ""], content
+    assert lines[wireup_idx + 5].startswith("@wireup"), content
     assert "RestConsumerSettings" not in content
     assert "client: httpx.AsyncClient" in content
 

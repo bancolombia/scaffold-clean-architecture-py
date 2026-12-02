@@ -10,8 +10,6 @@ from tests.helpers import strip_ansi
 
 runner = CliRunner()
 
-# Fixtures
-
 # github provider
 
 
@@ -116,7 +114,7 @@ def test_no_project_root_error_message(tmp_path: Path, monkeypatch: pytest.Monke
     assert "scaffold ca" in result.output.lower()
 
 
-# : gpipe --help epilog
+# gpipe --help epilog
 
 
 def test_gpipe_help_shows_provider_descriptions() -> None:
@@ -137,10 +135,7 @@ def test_gpipe_help_contains_examples_section() -> None:
     assert "Examples" in result.output
 
 
-# : no-args → help
-
-
-# : injectable renderer/writer
+# injectable renderer/writer
 
 
 def test_generate_pipeline_uses_injected_renderer_and_writer(

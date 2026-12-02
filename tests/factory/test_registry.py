@@ -54,7 +54,7 @@ def test_gda_unknown_type_lists_valid_keys() -> None:
         assert key in out, f"Expected valid key '{key}' listed in error output"
 
 
-# : factory ClassVar descriptors and PIPELINE_PROVIDERS
+# factory ClassVar descriptors and PIPELINE_PROVIDERS
 
 
 def test_factory_descriptors() -> None:

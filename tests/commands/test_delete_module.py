@@ -98,7 +98,7 @@ def test_not_found_error_message(project_root: Path) -> None:
     assert "ghost" in result.output.lower()
 
 
-# : no-args → help
+# no-args → help
 
 
 def test_confirm_deletes_gateway(project_with_order_model: Path) -> None:
@@ -126,7 +126,7 @@ def test_confirm_deletes_legacy_flat_model(project_root: Path) -> None:
     assert not test.exists()
 
 
-# Use cases generated with the _usecase convention (feature 026)
+# Use cases generated with the _usecase convention
 
 
 def _uc_paths(root: Path) -> tuple[Path, Path]:

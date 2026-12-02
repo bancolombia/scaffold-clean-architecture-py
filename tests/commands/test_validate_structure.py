@@ -101,10 +101,7 @@ def test_validate_structure_alias_works(project_root: Path) -> None:
     assert result.exit_code == 0
 
 
-# Error cases
-
-
-# : no-args → help
+# no-args → help
 
 
 def test_vs_no_args_exits_0(project_root: Path) -> None:

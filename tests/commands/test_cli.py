@@ -6,7 +6,7 @@ from scaffold_ca_python.cli import app
 
 runner = CliRunner()
 
-# : root --help listing
+# root --help listing
 
 
 def test_root_help_shows_clean_architecture() -> None:
@@ -29,7 +29,7 @@ def test_root_help_alias_visible_in_description() -> None:
     assert "'ca'" in result.output or '"ca"' in result.output
 
 
-# : root no-args behaviour
+# root no-args behaviour
 
 
 def test_root_no_args_exits_0() -> None:
