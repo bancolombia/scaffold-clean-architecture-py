@@ -1355,3 +1355,30 @@ def test_mcp_app_uses_inject_from_container(tmp_path: Path, monkeypatch: pytest.
     content = app_file.read_text()
     assert "inject_from_container" in content, "mcp app.py must use inject_from_container"
     assert "container.wire(" not in content
+
+
+# httpx2 for Starlette's TestClient
+
+
+def _dependency_tables(project_root: Path) -> tuple[list[str], list[str]]:
+    import tomllib
+
+    with (project_root / "pyproject.toml").open("rb") as fh:
+        data = tomllib.load(fh)
+    runtime = [d for d in data["project"].get("dependencies", []) if isinstance(d, str)]
+    test_group = [d for d in data.get("dependency-groups", {}).get("test", []) if isinstance(d, str)]
+    return runtime, test_group
+
+
+@pytest.mark.parametrize("type_", ["restapi", "mcp", "agent"])
+def test_entry_points_with_testclient_add_httpx2_to_test_group(project_root: Path, type_: str) -> None:
+    runner.invoke(app, ["gep", "--type", type_], catch_exceptions=False)
+    runtime, test_group = _dependency_tables(project_root)
+    assert any(d.startswith("httpx2~=") for d in test_group)
+    assert not any(d.startswith("httpx2") for d in runtime)
+
+
+def test_generic_entry_point_does_not_add_httpx2(project_root: Path) -> None:
+    runner.invoke(app, ["gep", "--type", "generic"], catch_exceptions=False)
+    runtime, test_group = _dependency_tables(project_root)
+    assert not any(d.startswith("httpx2") for d in runtime + test_group)

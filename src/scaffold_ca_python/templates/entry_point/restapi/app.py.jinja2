@@ -1,4 +1,5 @@
 """FastAPI application factory for {{ project.name }}."""
+
 from __future__ import annotations
 
 import logging
@@ -36,11 +37,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
-    app = FastAPI(
-        title="{{ project.name }}",
-        lifespan=lifespan,
-        root_path="/api"
-    )
+    app = FastAPI(title="{{ project.name }}", lifespan=lifespan, root_path="/api")
 
     app.add_exception_handler(HTTPException, http_exception_handler)  # type: ignore[arg-type]
     app.add_exception_handler(RequestValidationError, validation_exception_handler)  # type: ignore[arg-type]

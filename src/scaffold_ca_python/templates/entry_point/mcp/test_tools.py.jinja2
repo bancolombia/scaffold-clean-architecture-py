@@ -13,7 +13,7 @@ def _make_mock_mcp() -> tuple[MagicMock, dict[str, object]]:
     """Return (mock_mcp, registered) where registered maps tool name → handler."""
     registered: dict[str, object] = {}
     mock = MagicMock()
-    mock.tool = lambda name: (lambda fn: registered.setdefault(name, fn) or fn)
+    mock.tool = lambda name: lambda fn: registered.setdefault(name, fn) or fn
     return mock, registered
 
 

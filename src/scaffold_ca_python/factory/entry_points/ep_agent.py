@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, override
 
 from scaffold_ca_python.core.project_detector import resolve_tests_root
-from scaffold_ca_python.factory.dependencies import A2A_RUNTIME
+from scaffold_ca_python.factory.dependencies import A2A_RUNTIME, HTTPX2
 from scaffold_ca_python.factory.entry_points.base import (
     EntryPointConflict,
     EntryPointFactory,
@@ -62,5 +62,6 @@ class EntryPointAgent(EntryPointFactory):
 
         for dep in A2A_RUNTIME:
             builder.add_dependency(dep)
+        builder.add_dependency(HTTPX2, group="test")
 
         builder.set_project_script("main")

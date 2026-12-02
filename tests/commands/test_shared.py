@@ -140,3 +140,39 @@ def test_require_wireup_project_passes_for_wireup_project(tmp_path: Path) -> Non
     ctx = ProjectContext(name="my-app", scaffold_version="1.0.0")
     # Should not raise
     require_wireup_project(ctx)
+
+
+def test_auto_format_warns_and_skips_when_ruff_is_unavailable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from unittest.mock import MagicMock
+
+    from scaffold_ca_python.commands import _shared
+
+    run = MagicMock()
+    monkeypatch.setattr(_shared, "_ruff_available", lambda: False)
+    monkeypatch.setattr(_shared.subprocess, "run", run)
+
+    _shared.auto_format_project(tmp_path)
+
+    run.assert_not_called()
+    out = " ".join(capsys.readouterr().out.split())
+    assert "ruff is not available" in out
+    assert "uv run ruff check --select I --fix . && uv run ruff format ." in out
+
+
+def test_auto_format_runs_ruff_silently_when_available(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from unittest.mock import MagicMock
+
+    from scaffold_ca_python.commands import _shared
+
+    run = MagicMock()
+    monkeypatch.setattr(_shared, "_ruff_available", lambda: True)
+    monkeypatch.setattr(_shared.subprocess, "run", run)
+
+    _shared.auto_format_project(tmp_path)
+
+    assert run.call_count == 3
+    assert capsys.readouterr().out == ""

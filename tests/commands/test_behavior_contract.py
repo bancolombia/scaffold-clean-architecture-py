@@ -271,3 +271,37 @@ def test_commands_require_project_root(tmp_path: Path, monkeypatch: pytest.Monke
         result = runner.invoke(app, command)
         assert result.exit_code == 1
         assert "No scaffold-ca-python project found" in strip_ansi(result.output)
+
+
+def test_unknown_gateway_hint_lists_existing_gateways(project_root: Path) -> None:
+    runner.invoke(app, ["gm", "--name", "ledger_entry"], catch_exceptions=False)
+    result = runner.invoke(app, ["gda", "--type", "psycopg", "--gateway", "ledger_repository"])
+    assert result.exit_code == 1
+    out = " ".join(strip_ansi(result.output).split())
+    assert "Gateway 'ledger_repository' not found" in out
+    assert "Available gateways: ledger_entry_repository." in out
+    assert "creates '<model>_repository'" in out
+
+
+def test_unknown_gateway_hint_sorts_gateways(project_root: Path) -> None:
+    runner.invoke(app, ["gm", "--name", "product"], catch_exceptions=False)
+    runner.invoke(app, ["gm", "--name", "cart"], catch_exceptions=False)
+    result = runner.invoke(app, ["gda", "--type", "psycopg", "--gateway", "inventory_repository"])
+    assert result.exit_code == 1
+    assert "Available gateways: cart_repository, product_repository." in " ".join(strip_ansi(result.output).split())
+
+
+def test_unknown_gateway_hint_without_models(project_root: Path) -> None:
+    result = runner.invoke(app, ["gda", "--type", "psycopg", "--gateway", "inventory_repository"])
+    assert result.exit_code == 1
+    assert "No gateways yet." in " ".join(strip_ansi(result.output).split())
+
+
+def test_guc_unknown_gateway_lists_available_ones(project_root: Path) -> None:
+    runner.invoke(app, ["gm", "--name", "product"], catch_exceptions=False)
+    result = runner.invoke(app, ["guc", "--name", "add_to_cart", "--uses", "product_repository,inventory_repository"])
+    assert result.exit_code == 1
+    out = " ".join(strip_ansi(result.output).split())
+    assert "Gateway 'inventory_repository' not found" in out
+    assert "Available gateways: product_repository." in out
+    assert "retry with --uses inventory_repository" in out

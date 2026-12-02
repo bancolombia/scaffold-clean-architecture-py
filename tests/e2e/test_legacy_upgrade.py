@@ -32,7 +32,8 @@ def test_legacy_project_upgrades_to_green_wireup_project(
     env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
     # Checklist step 1: 0.5.0 never auto-formatted generated files.
     subprocess.run(["uv", "run", "ruff", "format", "."], cwd=project, check=True, capture_output=True, env=env)
-    run_quality_checks(project)
+    # `scaffold up` migrates DI only; it does not add httpx2, so Starlette's TestClient still warns.
+    run_quality_checks(project, forbid_testclient_warning=False)
 
     rerun = scaffold_in(project, "up", "--dry-run", "--report", "json")
     assert rerun.exit_code == 0, rerun.output  # type: ignore[attr-defined]

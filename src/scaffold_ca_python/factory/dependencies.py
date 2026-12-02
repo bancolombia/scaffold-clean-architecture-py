@@ -10,6 +10,8 @@ MCP = "mcp~=1.30.0"  # ~=1.30.0 caps below 2.0; templates target the 1.x FastMCP
 STARLETTE = "starlette~=1.6.0"
 HTTPX = "httpx~=0.28.1"
 RESPX = "respx~=0.23.1"
+# Starlette's TestClient deprecates httpx in favor of httpx2; test group of entry points only.
+HTTPX2 = "httpx2~=2.17.0"
 BOTO3 = "boto3~=1.43.98"
 A2A_SDK_HTTP_SERVER = "a2a-sdk[http-server]~=1.1.4"
 SQLALCHEMY = "sqlalchemy[asyncio]~=2.1.8"

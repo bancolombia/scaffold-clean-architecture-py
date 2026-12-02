@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, override
 
-from scaffold_ca_python.factory.dependencies import MCP_RUNTIME
+from scaffold_ca_python.factory.dependencies import HTTPX2, MCP_RUNTIME
 from scaffold_ca_python.factory.entry_points.base import (
     EntryPointConflict,
     EntryPointFactory,
@@ -78,5 +78,6 @@ class EntryPointMcp(EntryPointFactory):
 
         for dep in MCP_RUNTIME:
             builder.add_dependency(dep)
+        builder.add_dependency(HTTPX2, group="test")
 
         builder.set_project_script("main")

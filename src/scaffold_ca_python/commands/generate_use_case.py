@@ -14,6 +14,7 @@ from scaffold_ca_python.commands._shared import (
     ensure_absent,
     fail,
     find_gateway,
+    gateway_not_found_hint,
     print_dry_run_tree,
     register_with_alias,
     require_wireup_context,
@@ -64,10 +65,7 @@ def _validate_gateways(project_ctx: ProjectContext, uses: str) -> list[dict[str,
         if model_module is None:
             fail(
                 f"Gateway '{gw_name}' not found in domain/model/*/gateways/.",
-                hint=(
-                    f"Run 'scaffold gm --name <model>' to create a model with a gateway, "
-                    f"then retry with --uses {gw_name}."
-                ),
+                hint=gateway_not_found_hint(project_ctx.src_pkg_root, retry=f"Then retry with --uses {gw_name}."),
             )
         result.append(_gateway_context(gw_name, model_module))
     return result

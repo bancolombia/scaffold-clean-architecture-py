@@ -570,7 +570,9 @@ def test_mcp_app_binds_routes_once_after_mcp_creation(with_resources: bool, with
     out = renderer.render_string(
         _tmpl("entry_point/mcp/app.py.jinja2"), _app_ctx(with_resources=with_resources, with_prompts=with_prompts)
     )
-    assert "mcp_server import routes, tools" in out
+    names = sorted(["routes", "tools"] + ["resources"] * with_resources + ["prompts"] * with_prompts)
+    assert f"mcp_server import {', '.join(names)}\n" in out
+    assert out.count("mcp_server import") == 1
     assert out.count("routes.bind_routes(mcp)") == 1
     call = out.index("routes.bind_routes(mcp)")
     assert out.index("mcp: FastMCP = FastMCP(") < call < out.index("async def lifespan")
