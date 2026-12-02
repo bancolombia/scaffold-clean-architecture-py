@@ -164,7 +164,7 @@ def test_rest_consumer_settings_file_generated(tmp_path: Path) -> None:
     assert "base_url" in combined.lower(), "Settings must have a base_url field"
 
 
-#  (.3): Template quality — imports, conftest, no **kwargs
+# Template quality — imports, conftest, no **kwargs
 
 
 def _render_adapter(tmp_path: Path, gateway: object | None = None) -> str:

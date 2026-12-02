@@ -560,7 +560,7 @@ def test_test_tool_stub_template_does_not_call_tool() -> None:
     assert "await do_action(" not in out
 
 
-# mcp — health route wiring and tests (027)
+# mcp — health route wiring and tests
 
 _APP_COMBOS = [(r, p) for r in (False, True) for p in (False, True)]
 

@@ -111,7 +111,6 @@ def _generate_use_case_impl(name: str, dry_run: bool, uses: str | None) -> None:
     )
     console.print(msg)
 
-    # Hint when no adapter implements the gateway yet
     if gateways:
         tests_root = resolve_tests_root(project_root)
         sync_wiring_marker(project_ctx.src_pkg_root, tests_root)

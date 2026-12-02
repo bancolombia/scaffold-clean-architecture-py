@@ -87,7 +87,7 @@ def test_raises_at_filesystem_boundary(tmp_path: Path) -> None:
         find_project_root(cwd=empty)
 
 
-# resolve_tests_root (-)
+# resolve_tests_root
 
 
 def test_resolve_tests_root_returns_src_tests_when_src_tests_exists(tmp_path: Path) -> None:

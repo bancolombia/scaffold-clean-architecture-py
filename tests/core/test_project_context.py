@@ -11,7 +11,7 @@ from scaffold_ca_python.core.project_detector import load_project_context
 
 runner = CliRunner()
 
-# : load_project_context unit tests
+# load_project_context unit tests
 
 
 def _write_pyproject(path: Path, content: str) -> None:
@@ -45,7 +45,7 @@ def test_load_prefers_tool_section_over_project_section(tmp_path: Path) -> None:
     assert ctx.name == "my-app"
 
 
-# : integration regression — gep reads [tool.scaffold-ca-python].name
+# integration regression — gep reads [tool.scaffold-ca-python].name
 
 
 def _rename_project_section_name(pyproject: Path) -> None:
@@ -83,7 +83,7 @@ def test_gep_mcp_add_tool_uses_scaffold_name(project_root: Path) -> None:
     assert mcp_tools.exists()
 
 
-#  (028): scaffold_version / is_legacy on ProjectContext
+# scaffold_version / is_legacy on ProjectContext
 
 
 def test_project_context_scaffold_version_defaults_to_none() -> None:

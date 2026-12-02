@@ -73,7 +73,6 @@ class EntryPointRestApi(EntryPointFactory):
         )
         builder.add_rendered(test_app_path, tpl("test_app.py.jinja2"), ctx_dict)
 
-        # Delete main.py
         builder.delete_file(main_py)
 
         for dep in RESTAPI_RUNTIME:

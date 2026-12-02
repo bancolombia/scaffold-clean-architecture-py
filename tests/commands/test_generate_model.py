@@ -9,8 +9,6 @@ from tests.helpers import strip_ansi
 
 runner = CliRunner()
 
-# Fixtures
-
 # Success path
 
 
@@ -97,10 +95,7 @@ def test_snake_name_generates_pascal_class(project_root: Path) -> None:
     assert "class MyModel" in content
 
 
-# : no-args → help
-
-
-# Gateway generation (025)
+# Gateway generation
 
 
 def test_creates_gateway_file(project_root: Path) -> None:

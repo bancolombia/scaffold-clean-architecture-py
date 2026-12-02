@@ -34,10 +34,6 @@ class _StubFactory:
         return [f"[yellow]⚠[/yellow] main.py {verb} with {type_key} entrypoint."]
 
 
-# After  is implemented, these tests use the real EntryPointFactory ABC
-# and ENTRY_POINT_FACTORIES registry.
-
-
 def test_stub_dry_run_invokes_build_and_shows_subdir(
     project_root: Path,
     monkeypatch: pytest.MonkeyPatch,

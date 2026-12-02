@@ -10,8 +10,6 @@ from tests.helpers import strip_ansi
 
 runner = CliRunner()
 
-# Fixtures
-
 # Success path
 
 
@@ -79,10 +77,7 @@ def test_duplicate_use_case_exits_1(project_root: Path) -> None:
     assert result.exit_code == 1
 
 
-# : no-args → help
-
-
-# : suffix is never duplicated
+# suffix is never duplicated
 
 
 def test_all_spellings_produce_identical_output(project_root: Path) -> None:
@@ -125,7 +120,7 @@ def test_suffix_only_name_exits_1(project_root: Path, name: str) -> None:
     assert not list((project_root / "src" / "my_app" / "domain" / "usecase").glob("*_usecase.py"))
 
 
-# : dry-run and conflict detection use the normalized name
+# dry-run and conflict detection use the normalized name
 
 
 def _usecase_dir(root: Path) -> Path:
@@ -186,7 +181,7 @@ def test_legacy_file_is_ignored(project_root: Path) -> None:
     assert legacy.read_text() == "# legacy\n"
 
 
-#  (): guc --uses option (write first — must FAIL before –)
+# guc --uses option
 
 
 def test_guc_uses_creates_factory_file(project_with_order_model: Path) -> None:
@@ -233,7 +228,7 @@ def test_guc_uses_helper_name_exits_with_infra_hint(project_root: Path, tmp_path
     assert "infrastructure" in out or "helper" in out, "Must hint that helpers are infrastructure-only"
 
 
-# : guc --uses factory test + wiring append
+# guc --uses factory test + wiring append
 
 
 def test_guc_uses_creates_factory_test_file(project_with_order_model: Path) -> None:

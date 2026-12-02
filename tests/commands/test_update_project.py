@@ -10,8 +10,6 @@ from scaffold_ca_python.cli import app
 
 runner = CliRunner()
 
-# Fixtures
-
 # Dry-run: prints commands, does NOT call subprocess
 
 
@@ -123,7 +121,7 @@ def test_no_project_root_error_message(tmp_path: Path, monkeypatch: pytest.Monke
     assert "scaffold ca" in result.output.lower()
 
 
-# : no-args → help
+# no-args → help
 
 
 def test_up_no_args_exits_0(project_root: Path) -> None:

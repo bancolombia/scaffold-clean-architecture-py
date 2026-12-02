@@ -40,7 +40,6 @@ def _delete_module_impl(name: str, confirm: bool, dry_run: bool) -> None:
 
     module_ctx = ModuleContext(name=name, project=project_ctx)
 
-    # Find targets
     snake = to_snake_case(name)
     targets = find_module_targets(project_root, project_ctx.src_pkg_root, snake)
 
@@ -50,7 +49,6 @@ def _delete_module_impl(name: str, confirm: bool, dry_run: bool) -> None:
             hint="Module names match directories under domain/model/ (snake_case).",
         )
 
-    # dry_run OR no --confirm → preview mode only
     if dry_run or not confirm:
         console.print("The following files would be deleted:\n")
         for src_path, test_path in targets:
@@ -60,7 +58,6 @@ def _delete_module_impl(name: str, confirm: bool, dry_run: bool) -> None:
         console.print("\nRun with --confirm to proceed.")
         return
 
-    # Use factory for deletion (only when confirm=True and not dry_run)
     builder = ModuleBuilder(
         project_root=project_root,
         project_ctx=project_ctx,

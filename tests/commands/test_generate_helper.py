@@ -8,8 +8,6 @@ from scaffold_ca_python.cli import app
 
 runner = CliRunner()
 
-# Fixtures
-
 # Success path: creates all three files
 
 
@@ -80,9 +78,3 @@ def test_duplicate_error_message(project_root: Path) -> None:
     runner.invoke(app, ["gh", "--name", "date_utils"], catch_exceptions=False)
     result = runner.invoke(app, ["gh", "--name", "date_utils"], catch_exceptions=False)
     assert "already exists" in result.output
-
-
-# Validation errors
-
-
-# : no-args → help

@@ -15,7 +15,7 @@ from scaffold_ca_python.cli import app
 
 runner = CliRunner()
 
-# : quickstart.md workflow (ca → gm → guc → gda → gep → gpipe → vs)
+# quickstart.md workflow (ca → gm → guc → gda → gep → gpipe → vs)
 
 
 @pytest.fixture
@@ -73,7 +73,7 @@ def test_workflow_vs_exits_0_on_clean_project(workflow_root: Path) -> None:
     assert result.exit_code == 0
 
 
-# : Full walkthrough (adds gh, dm --confirm, up --dry-run)
+# Full walkthrough (adds gh, dm --confirm, up --dry-run)
 
 
 @pytest.fixture
