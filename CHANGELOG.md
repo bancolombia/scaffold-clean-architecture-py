@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.1](https://github.com/bancolombia/scaffold-clean-architecture-py/compare/v1.3.0...v1.3.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **templates:** render lint-clean code and make auto-format work in tool installs ([b5b56c3](https://github.com/bancolombia/scaffold-clean-architecture-py/commit/b5b56c36f02a46eb611aa9370db370f8c4d5f36c))
+
 ## [1.3.0](https://github.com/bancolombia/scaffold-clean-architecture-py/compare/v1.2.1...v1.3.0) (2026-11-25)
 
 
