@@ -102,6 +102,8 @@ uvx scaffold-ca-python --help
 
 The package installs two equivalent executables: `scaffold` and `scaffold-ca-python`. Every command has a short alias and a `--help` page with examples.
 
+The CLI bundles [ruff](https://docs.astral.sh/ruff/) and uses it to sort imports and format the files it writes, at the same version the generated projects pin, so generated code passes `ruff check` in every install mode.
+
 ## Quick start
 
 ```bash
