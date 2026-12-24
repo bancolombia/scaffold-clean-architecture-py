@@ -33,6 +33,10 @@ class DrivenAdapterRestConsumer(DrivenAdapterFactory):
         ("rest_consumer.py", "rest_consumer.py.jinja2"),
     )
     test_files: ClassVar[tuple[tuple[str, str], ...]] = (("test_rest_consumer.py", "test_rest_consumer.py.jinja2"),)
+    adapter_template: ClassVar[str] = "rest_consumer.py.jinja2"
+    adapter_test_template: ClassVar[str] = "test_rest_consumer.py.jinja2"
+    helper_methods: ClassVar[frozenset[str]] = frozenset({"__init__", "get", "post"})
+    stub_test_fixture: ClassVar[str] = "adapter: RestConsumerAdapter"
     runtime_dependencies: ClassVar[tuple[str, ...]] = (HTTPX, PYDANTIC_SETTINGS)
     test_group_dependencies: ClassVar[tuple[str, ...]] = (RESPX,)
 

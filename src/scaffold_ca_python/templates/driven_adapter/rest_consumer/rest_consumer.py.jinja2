@@ -1,3 +1,4 @@
+{%- from "_shared/gateway_stubs.jinja2" import method_stubs -%}
 """Async HTTP client adapter using httpx."""
 
 from __future__ import annotations
@@ -47,4 +48,4 @@ class RestConsumerAdapter:
         headers: dict[str, str] | None = None,
     ) -> httpx.Response:
         """Perform an async POST request."""
-        return await self._client.post(path, json=json, headers=headers)
+        return await self._client.post(path, json=json, headers=headers){{ method_stubs(gateway_stubs) }}

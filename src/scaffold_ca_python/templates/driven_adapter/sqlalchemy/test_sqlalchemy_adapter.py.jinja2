@@ -1,3 +1,4 @@
+{%- from "_shared/gateway_stubs.jinja2" import stub_tests -%}
 """Tests for SQLAlchemyRepository — real async SQLite engine (no mocks)."""
 
 from __future__ import annotations
@@ -27,4 +28,4 @@ async def sessions() -> async_sessionmaker[AsyncSession]:
 
 async def test_ping_returns_true(sessions: async_sessionmaker[AsyncSession]) -> None:
     repo = SQLAlchemyRepository(sessions)
-    assert await repo.ping() is True
+    assert await repo.ping() is True{{ stub_tests(gateway_stub_tests, stub_test_fixture, stub_test_target) }}

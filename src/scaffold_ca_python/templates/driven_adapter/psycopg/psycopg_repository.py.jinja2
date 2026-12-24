@@ -1,3 +1,4 @@
+{%- from "_shared/gateway_stubs.jinja2" import method_stubs -%}
 """psycopg driven adapter — async PostgreSQL access with plain SQL."""
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ class PsycopgRepository({{ gateway.class_name }}):
     """psycopg adapter implementing {{ gateway.class_name }}.
 
     Uses the shared connection pool from DI (see psycopg_config).
-    Replace :meth:`ping` and add gateway methods as you implement the port.
+    Replace :meth:`ping` and {% if gateway_stubs %}implement the gateway methods below{% else %}add gateway methods as you implement the port{% endif %}.
     """
 {% else %}
 @wireup.injectable
@@ -35,7 +36,7 @@ class PsycopgRepository:
         """Lightweight DB connectivity check (SELECT 1)."""
         async with self._pool.connection() as conn, conn.cursor() as cur:
             await cur.execute("SELECT 1")
-            return await cur.fetchone() == (1,)
+            return await cur.fetchone() == (1,){{ method_stubs(gateway_stubs, stub_comments) }}
 
     # Example method — uncomment and adapt (requires: from psycopg.rows import dict_row).
     # Values always travel as query parameters (%s) and are never formatted into the SQL

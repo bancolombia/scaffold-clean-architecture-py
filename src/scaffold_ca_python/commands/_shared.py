@@ -14,6 +14,9 @@ from rich.markup import escape
 from rich.tree import Tree
 
 from scaffold_ca_python.core.errors import ScaffoldError
+from scaffold_ca_python.core.gateway_contract import read_gateway_contract
+from scaffold_ca_python.core.import_merge import ImportBlockError, ImportClashError
+from scaffold_ca_python.core.name_utils import to_pascal_case
 from scaffold_ca_python.core.project_detector import (
     MissingScaffoldSectionError,
     find_project_root,
@@ -21,6 +24,7 @@ from scaffold_ca_python.core.project_detector import (
 )
 
 if TYPE_CHECKING:
+    from scaffold_ca_python.core.gateway_contract import GatewayContract
     from scaffold_ca_python.core.module_builder import ModuleBuilder
     from scaffold_ca_python.factory import ModuleFactory
     from scaffold_ca_python.models.context import ProjectContext
@@ -158,6 +162,34 @@ def build_and_persist(factory: ModuleFactory, builder: ModuleBuilder) -> list[Pa
     return paths
 
 
+_TEMPLATE_BUG_HINT = (
+    "This is a bug in a scaffold template. Please report it, with the command you ran, at "
+    "https://github.com/bancolombia/scaffold-clean-architecture-py/issues."
+)
+
+
+def build_with_gateway_stubs(factory: ModuleFactory, builder: ModuleBuilder) -> list[Path]:
+    """Run ``build_and_persist``, exiting 1 when the imports the gateway stubs need can't be added.
+
+    Nothing is written in that case: imports are added while building, before anything is persisted.
+    """
+    try:
+        return build_and_persist(factory, builder)
+    except ImportClashError as exc:
+        fail(
+            escape(str(exc)),
+            hint="In the gateway file, import it under another name (`from module import Name as Alias`) "
+            "and run the command again.",
+        )
+    except ImportBlockError as exc:
+        fail(escape(str(exc)), hint=_TEMPLATE_BUG_HINT)
+
+
+def _printable(text: str) -> str:
+    """Escape control characters, so text read from a gateway file can't drive the terminal."""
+    return "".join(char if char.isprintable() else char.encode("unicode_escape").decode("ascii") for char in text)
+
+
 _LEGACY_MIGRATION_HINT = (
     "Run [bold]scaffold up[/bold] to migrate from dependency-injector to wireup "
     "(or install the agent skill with [bold]scaffold install-skill migrate-di[/bold])."
@@ -234,6 +266,40 @@ def gateway_not_found_hint(src_pkg_root: Path, *, retry: str = "") -> str:
     else:
         hint = "No gateways yet. Run 'scaffold gm --name <model>' to create one."
     return f"{hint} {retry}".rstrip()
+
+
+def load_gateway_contract(project_ctx: ProjectContext, gateway_name: str, model_module: str) -> GatewayContract:
+    """Read the abstract methods of a gateway, exiting 1 when its file can't be parsed.
+
+    Warns when the file doesn't have the gateway's class, and about what the stubs can't cover: names whose
+    import can't be found, and base classes whose abstract methods are not read.
+    """
+    class_name = to_pascal_case(gateway_name)
+    path = project_ctx.src_pkg_root / "domain" / "model" / model_module / "gateways" / f"{gateway_name}.py"
+    module = f"{project_ctx.python_package}.domain.model.{model_module}.gateways.{gateway_name}"
+    try:
+        contract = read_gateway_contract(path, class_name, module)
+    except ScaffoldError as exc:
+        fail(escape(str(exc)), hint="Fix the gateway file and run the command again.")
+    if contract.missing_class:
+        console.print(
+            f"[yellow]⚠[/yellow] {gateway_name}.py has no class {class_name}, which the generated files import.\n"
+            "  [dim]Hint:[/dim] Rename the class or the file so that they match."
+        )
+    if contract.unresolved_names:
+        names = ", ".join(contract.unresolved_names)
+        console.print(
+            f"[yellow]⚠[/yellow] {class_name} uses names whose import was not found: {escape(names)}.\n"
+            "  [dim]Hint:[/dim] Import or define them in the generated files."
+        )
+    if contract.other_bases:
+        bases = _printable(", ".join(contract.other_bases))
+        console.print(
+            f"[yellow]⚠[/yellow] {class_name} extends {escape(bases)}: "
+            "abstract methods inherited from it get no stubs.\n"
+            "  [dim]Hint:[/dim] Implement them in the generated classes."
+        )
+    return contract
 
 
 def find_gateway(src_pkg_root: Path, gateway_name: str) -> str | None:

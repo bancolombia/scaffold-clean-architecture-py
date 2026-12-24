@@ -1,6 +1,21 @@
 """Template rendering tests for driven_adapter/ group — all 3 types."""
 
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from scaffold_ca_python.core.gateway_contract import GatewayContract
+from scaffold_ca_python.core.module_builder import ModuleBuilder
+from scaffold_ca_python.factory.driven_adapters.base import DrivenAdapterFactory
+from scaffold_ca_python.factory.driven_adapters.da_generic import DrivenAdapterGeneric
+from scaffold_ca_python.factory.driven_adapters.da_psycopg import DrivenAdapterPsycopg
+from scaffold_ca_python.factory.driven_adapters.da_rest_consumer import DrivenAdapterRestConsumer
+from scaffold_ca_python.factory.driven_adapters.da_secrets import DrivenAdapterSecrets
+from scaffold_ca_python.factory.driven_adapters.da_sqlalchemy import DrivenAdapterSqlAlchemy
 from scaffold_ca_python.models.context import ModuleContext, ProjectContext
+from tests.gateway_sources import STUB_SIGNATURES, read_contract
 from tests.helpers import read_template as _tmpl
 from tests.helpers import renderer
 
@@ -156,3 +171,123 @@ def test_psycopg_test_template_covers_pool_lifecycle() -> None:
     assert "my_app.infrastructure.driven_adapters.psycopg.psycopg_config.AsyncConnectionPool" in out
     assert "asyncio.gather" in out
     assert "PoolTimeout" in out
+
+
+# gateway method stubs, for every adapter type
+
+_STUB_FACTORIES = [
+    DrivenAdapterGeneric,
+    DrivenAdapterRestConsumer,
+    DrivenAdapterSecrets,
+    DrivenAdapterSqlAlchemy,
+    DrivenAdapterPsycopg,
+]
+_STUB_IDS = [cls.template_pkg.rsplit("/", 1)[-1] for cls in _STUB_FACTORIES]
+_STUB_KEYS = frozenset(
+    {"gateway_stubs", "gateway_stub_tests", "stub_comments", "stub_test_fixture", "stub_test_target"}
+)
+
+
+def _stub_ctx(factory: DrivenAdapterFactory, root: Path, contract: GatewayContract) -> dict[str, Any]:
+    """The context the factory gives its templates when it is bound to a gateway with *contract*."""
+    project = ProjectContext(name="ms-demo")
+    module = ModuleContext(name=factory.module_name("book") or "book", project=project)
+    builder = ModuleBuilder(project_root=root, project_ctx=project, module_ctx=module, dry_run=True)
+    gateway = {"name": "book_repository", "class_name": "BookRepository", "model_module": "book", "contract": contract}
+    builder.add_param("gateway", gateway)
+    ctx = factory.adapter_context(builder)
+    factory.add_stub_context(ctx)
+    return ctx
+
+
+def _render_stub_template(factory_cls: type[DrivenAdapterFactory], template: str, ctx: dict[str, Any]) -> str:
+    return renderer.render_string(_tmpl(f"{factory_cls.template_pkg}/{template}"), ctx)
+
+
+def _render_with_and_without_stubs(
+    factory_cls: type[DrivenAdapterFactory],
+    template: str,
+    root: Path,
+) -> tuple[str, str]:
+    factory = factory_cls()
+    base = _render_stub_template(factory_cls, template, _stub_ctx(factory, root, GatewayContract()))
+    out = _render_stub_template(factory_cls, template, _stub_ctx(factory, root, read_contract(root)))
+    return base, out
+
+
+def _comment_lines(text: str) -> Counter[str]:
+    return Counter(line for line in text.splitlines() if line.lstrip().startswith("#"))
+
+
+@pytest.mark.parametrize("factory_cls", _STUB_FACTORIES, ids=_STUB_IDS)
+def test_adapter_template_writes_each_stub_signature(factory_cls: type[DrivenAdapterFactory], tmp_path: Path) -> None:
+    _, out = _render_with_and_without_stubs(factory_cls, factory_cls.adapter_template, tmp_path)
+    for signature in STUB_SIGNATURES:
+        assert signature in out
+
+
+@pytest.mark.parametrize("factory_cls", _STUB_FACTORIES, ids=_STUB_IDS)
+def test_adapter_template_adds_one_not_implemented_body_per_stub(
+    factory_cls: type[DrivenAdapterFactory],
+    tmp_path: Path,
+) -> None:
+    base, out = _render_with_and_without_stubs(factory_cls, factory_cls.adapter_template, tmp_path)
+    assert out.count("raise NotImplementedError") - base.count("raise NotImplementedError") == 3
+
+
+@pytest.mark.parametrize("factory_cls", _STUB_FACTORIES, ids=_STUB_IDS)
+def test_adapter_template_keeps_its_helper_methods(factory_cls: type[DrivenAdapterFactory], tmp_path: Path) -> None:
+    base, out = _render_with_and_without_stubs(factory_cls, factory_cls.adapter_template, tmp_path)
+    for helper in factory_cls.helper_methods - {"__init__"}:
+        assert base.count(f"def {helper}(") == 1
+        assert out.count(f"def {helper}(") == 1
+
+
+@pytest.mark.parametrize("factory_cls", _STUB_FACTORIES, ids=_STUB_IDS)
+def test_access_comments_go_in_each_async_stub_only(factory_cls: type[DrivenAdapterFactory], tmp_path: Path) -> None:
+    base, out = _render_with_and_without_stubs(factory_cls, factory_cls.adapter_template, tmp_path)
+    added = _comment_lines(out) - _comment_lines(base)
+    assert added == Counter({f"        # {comment}": 2 for comment in factory_cls.stub_comments})
+
+
+@pytest.mark.parametrize("factory_cls", _STUB_FACTORIES, ids=_STUB_IDS)
+def test_test_template_writes_one_test_per_stub(factory_cls: type[DrivenAdapterFactory], tmp_path: Path) -> None:
+    base, out = _render_with_and_without_stubs(factory_cls, factory_cls.adapter_test_template, tmp_path)
+    raises = "pytest.raises(NotImplementedError)"
+    assert out.count(raises) - base.count(raises) == 3
+    assert "async def test_find_by_id_raises_not_implemented(" in out
+    assert "\ndef test_count_raises_not_implemented(" in out
+    assert "async def test_find_published_between_dates_for_a_long_report_raises_not_implemented(" in out
+
+
+@pytest.mark.parametrize("factory_cls", _STUB_FACTORIES, ids=_STUB_IDS)
+def test_test_template_calls_each_stub_on_its_target(factory_cls: type[DrivenAdapterFactory], tmp_path: Path) -> None:
+    ctx = _stub_ctx(factory_cls(), tmp_path, read_contract(tmp_path))
+    out = _render_stub_template(factory_cls, factory_cls.adapter_test_template, ctx)
+    target = ctx["stub_test_target"]
+    assert f"        await {target}.find_by_id(ANY)\n" in out
+    assert f"        {target}.count()\n" in out
+    assert f"        await {target}.find_published_between_dates_for_a_long_report(ANY, ANY)" in out
+
+
+@pytest.mark.parametrize("factory_cls", _STUB_FACTORIES, ids=_STUB_IDS)
+@pytest.mark.parametrize("template_attr", ["adapter_template", "adapter_test_template"])
+def test_an_empty_gateway_renders_as_without_stub_data(
+    factory_cls: type[DrivenAdapterFactory],
+    template_attr: str,
+    tmp_path: Path,
+) -> None:
+    template = getattr(factory_cls, template_attr)
+    ctx = _stub_ctx(factory_cls(), tmp_path, GatewayContract())
+    plain = {key: value for key, value in ctx.items() if key not in _STUB_KEYS}
+    assert _render_stub_template(factory_cls, template, ctx) == _render_stub_template(factory_cls, template, plain)
+
+
+@pytest.mark.parametrize("factory_cls", [DrivenAdapterSqlAlchemy, DrivenAdapterPsycopg], ids=["sqlalchemy", "psycopg"])
+def test_adapter_docstring_points_to_the_stubs_when_there_are_any(
+    factory_cls: type[DrivenAdapterFactory], tmp_path: Path
+) -> None:
+    base, out = _render_with_and_without_stubs(factory_cls, factory_cls.adapter_template, tmp_path)
+    assert "Replace :meth:`ping` and add gateway methods as you implement the port." in base
+    assert "Replace :meth:`ping` and implement the gateway methods below." in out
+    assert "add gateway methods" not in out

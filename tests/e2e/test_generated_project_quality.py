@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from tests.e2e.conftest import run_quality_checks, scaffold_in
+from tests.gateway_sources import write_gateway
 
 pytestmark = pytest.mark.e2e
 
@@ -171,6 +172,32 @@ def _scenario_15_psycopg_with_sqlalchemy(project: Path) -> None:
     assert "sqlalchemy_env" in conftest
 
 
+def _scenario_16_gateway_method_stubs(project: Path) -> None:
+    # The secrets adapter is left out: its generated test and wiring fail even with an empty gateway.
+    # The ledger gateway is the one from the issue: a single method with no arguments.
+    variants = {"ledger": "minimal", "shelf": "generic"}
+    for model in ("book", "ledger", "order", "item", "shelf"):
+        _run(project, "gm", "--name", model)
+        write_gateway(project, model, variant=variants.get(model, "full"))
+    _run(project, "guc", "--name", "create_order", "--uses", "book_repository,order_repository")
+    _run(project, "guc", "--name", "sort_shelf", "--uses", "shelf_repository")
+    _run(project, "gda", "--type", "sqlalchemy", "--gateway", "book_repository")
+    _run(project, "gda", "--type", "psycopg", "--gateway", "ledger_repository")
+    _run(project, "gda", "--type", "rest-consumer", "--gateway", "order_repository")
+    _run(project, "gda", "--type", "generic", "--name", "item_adapter", "--gateway", "item_repository")
+    _run(project, "gda", "--type", "generic", "--name", "shelf_adapter", "--gateway", "shelf_repository")
+    adapters = _src_pkg(project) / "infrastructure" / "driven_adapters"
+    for adapter, cls in (
+        ("sqlalchemy/sqlalchemy_repository.py", "Book"),
+        ("psycopg/psycopg_repository.py", "Ledger"),
+        ("rest_consumer/rest_consumer.py", "Order"),
+        ("item_adapter/adapter.py", "Item"),
+    ):
+        body = (adapters / adapter).read_text(encoding="utf-8")
+        stub = body.split(f"    async def find_all(self) -> list[{cls}]:\n", 1)[1].split("\n\n", 1)[0]
+        assert stub.endswith("        raise NotImplementedError"), adapter
+
+
 _SCENARIOS: dict[str, Callable[..., None]] = {
     "01_restapi_swagger": _scenario_01_restapi_swagger,
     "02_agent": _scenario_02_agent,
@@ -187,6 +214,7 @@ _SCENARIOS: dict[str, Callable[..., None]] = {
     "13_sqlalchemy_sqlite_restapi": _scenario_13_sqlalchemy_sqlite_restapi,
     "14_psycopg_gateway": _scenario_14_psycopg_gateway,
     "15_psycopg_with_sqlalchemy": _scenario_15_psycopg_with_sqlalchemy,
+    "16_gateway_method_stubs": _scenario_16_gateway_method_stubs,
 }
 
 

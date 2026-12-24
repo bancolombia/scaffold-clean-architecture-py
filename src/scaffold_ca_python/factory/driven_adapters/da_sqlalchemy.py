@@ -36,6 +36,15 @@ class DrivenAdapterSqlAlchemy(DrivenAdapterFactory):
     test_files: ClassVar[tuple[tuple[str, str], ...]] = (
         ("test_sqlalchemy_adapter.py", "test_sqlalchemy_adapter.py.jinja2"),
     )
+    adapter_template: ClassVar[str] = "sqlalchemy_repository.py.jinja2"
+    adapter_test_template: ClassVar[str] = "test_sqlalchemy_adapter.py.jinja2"
+    helper_methods: ClassVar[frozenset[str]] = frozenset({"__init__", "ping"})
+    stub_comments: ClassVar[tuple[str, ...]] = (
+        "async with self._sessions() as session:",
+        "    result = await session.execute(select(...))",
+    )
+    stub_test_fixture: ClassVar[str] = "sessions: async_sessionmaker[AsyncSession]"
+    stub_test_target: ClassVar[str] = "SQLAlchemyRepository(sessions)"
     runtime_dependencies: ClassVar[tuple[str, ...]] = (PYDANTIC_SETTINGS, SQLALCHEMY)
     test_group_dependencies: ClassVar[tuple[str, ...]] = (AIOSQLITE,)
 

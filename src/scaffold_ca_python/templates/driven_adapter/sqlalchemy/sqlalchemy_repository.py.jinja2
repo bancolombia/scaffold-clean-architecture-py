@@ -1,3 +1,4 @@
+{%- from "_shared/gateway_stubs.jinja2" import method_stubs -%}
 """SQLAlchemy driven adapter — async persistence boundary."""
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ class SQLAlchemyRepository({{ gateway.class_name }}):
     """SQLAlchemy adapter implementing {{ gateway.class_name }}.
 
     Uses a session factory from DI (see sqlalchemy_config).
-    Replace :meth:`ping` and add gateway methods as you implement the port.
+    Replace :meth:`ping` and {% if gateway_stubs %}implement the gateway methods below{% else %}add gateway methods as you implement the port{% endif %}.
     """
 {% else -%}
 @wireup.injectable
@@ -33,7 +34,7 @@ class SQLAlchemyRepository:
         """Lightweight DB connectivity check (SELECT 1)."""
         async with self._sessions() as session:
             await session.execute(text("SELECT 1"))
-        return True
+        return True{{ method_stubs(gateway_stubs, stub_comments) }}
 
     # Example method — uncomment and adapt:
     # async def find_by_id(self, item_id: int) -> ...:

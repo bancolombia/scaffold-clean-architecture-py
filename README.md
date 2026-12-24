@@ -195,7 +195,7 @@ domain/model/order/
 
 Generate a use case in `domain/usecase/`. The module is always `<name>_usecase.py` and the class `<Name>UseCase`; the `_usecase` suffix in `--name` is optional and never duplicated (`create_order`, `create_order_usecase` and `create_order_use_case` produce the same result).
 
-Pass one or more **domain gateways** (comma-separated) with `--uses` to generate a typed constructor and a wireup factory under `application/config/usecases/`. Names must match ABCs in `domain/model/*/gateways/`.
+Pass one or more **domain gateways** (comma-separated) with `--uses` to generate a typed constructor and a wireup factory under `application/config/usecases/`. Names must match ABCs in `domain/model/*/gateways/`. If a gateway already declares abstract methods, the `_Fake<Gateway>` classes in the generated tests implement each one with `raise NotImplementedError`, so they can be instantiated and each test overrides only what it needs (see [Gateway methods](#gateway-methods)).
 
 ```bash
 scaffold guc --name create_order
@@ -215,7 +215,7 @@ scaffold gda --type generic --name order_repository_adapter --gateway order_repo
 
 #### Gateway names
 
-`--gateway` and `--uses` take the name of a file in `domain/model/*/gateways/`, without `.py`. `scaffold gm` names it `<model>_repository`, but a file you named yourself works too (`BookRepository`, `_legacy_book`). The generated code imports the class with that name in PascalCase (`BookRepository`, `LegacyBook`).
+`--gateway` and `--uses` take the name of a file in `domain/model/*/gateways/`, without `.py`. `scaffold gm` names it `<model>_repository`, but a file you named yourself works too (`BookRepository`, `_legacy_book`). The generated code imports the class with that name in PascalCase (`BookRepository`, `LegacyBook`), and the command warns when the file has no such class.
 
 The command exits with code 1 and a hint, before writing anything, for:
 
@@ -228,6 +228,21 @@ The command exits with code 1 and a hint, before writing anything, for:
 | A file Python can't import, such as `book-store.py` or `class.py` | Generated code with a syntax error |
 
 When you upgrade, check the scripts that build `--uses` or `--gateway` from a variable: an empty value or a trailing comma used to pass.
+
+#### Gateway methods
+
+You can declare the port first and generate the code around it. When the gateway passed to `--gateway` (or to `guc --uses`) already declares abstract methods, every adapter type gets one stub per method:
+
+- same name, type parameters, parameters, defaults, annotations, decorators and `async`, in declaration order (a constant or type that the gateway class defines is written as `BookRepository.PAGE_SIZE`, a private constant such as `__LIMIT` by its value, and a quoted type without its quotes);
+- body `raise NotImplementedError` (the `sqlalchemy` and `psycopg` stubs also show that adapter's access pattern in a comment);
+- the imports the signatures need, taken from the gateway module;
+- one test per stub in the adapter's test file, asserting `NotImplementedError`.
+
+The adapter's own methods (`ping()`, `get()`, `get_secret()`...) are kept: when a gateway method has the same name, it gets no stub and the command asks you to check that the signatures match. Methods with a body are not abstract and get no stub. With an empty gateway the output is the same as before.
+
+What the stubs do not cover, and the command warns about: abstract methods inherited from a base class other than `ABC` or `Protocol`, and names in a signature whose import is not in the gateway module (this includes the type parameters of a `class Repo[T]`). When such a name is in a default, import or define it in the generated files before you run them. Stubs are written once: methods added to the gateway later must be added to the adapter and the fakes by hand.
+
+The command stops with exit code 1, before writing anything, when it can't read the gateway: a file that is not valid Python, a file that is not UTF-8 and doesn't declare its encoding, or an expression nested deeper than Python's parser handles. It also stops if a scaffold template renders an import block it can't add imports to without dropping text; that is a bug in the template, and the message says where to report it.
 
 #### SQLAlchemy async adapter
 

@@ -34,6 +34,15 @@ class DrivenAdapterPsycopg(DrivenAdapterFactory):
         ("psycopg_repository.py", "psycopg_repository.py.jinja2"),
     )
     test_files: ClassVar[tuple[tuple[str, str], ...]] = (("test_psycopg_adapter.py", "test_psycopg_adapter.py.jinja2"),)
+    adapter_template: ClassVar[str] = "psycopg_repository.py.jinja2"
+    adapter_test_template: ClassVar[str] = "test_psycopg_adapter.py.jinja2"
+    helper_methods: ClassVar[frozenset[str]] = frozenset({"__init__", "ping"})
+    stub_comments: ClassVar[tuple[str, ...]] = (
+        "async with self._pool.connection() as conn, conn.cursor() as cur:",
+        '    await cur.execute("SELECT ... WHERE id = %s", (value,))',
+    )
+    stub_test_fixture: ClassVar[str] = ""
+    stub_test_target: ClassVar[str] = "PsycopgRepository(MagicMock())"
     runtime_dependencies: ClassVar[tuple[str, ...]] = (PSYCOPG_BINARY, PSYCOPG_POOL, PYDANTIC_SETTINGS)
 
     @override

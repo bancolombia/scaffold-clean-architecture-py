@@ -10,10 +10,11 @@ from rich.markup import escape
 
 from scaffold_ca_python.commands._shared import (
     DryRun,
-    build_and_persist,
+    build_with_gateway_stubs,
     console,
     ensure_absent,
     fail,
+    load_gateway_contract,
     print_dry_run_tree,
     register_with_alias,
     require_gateway,
@@ -61,7 +62,7 @@ def _split_uses(uses: str) -> list[str]:
     return gateway_names
 
 
-def _validate_gateways(project_ctx: ProjectContext, uses: str) -> list[dict[str, str]]:
+def _validate_gateways(project_ctx: ProjectContext, uses: str) -> list[dict[str, object]]:
     """Parse and validate the --uses value; return list of gateway context dicts."""
     result = []
     for gw_name in _split_uses(uses):
@@ -76,7 +77,8 @@ def _validate_gateways(project_ctx: ProjectContext, uses: str) -> list[dict[str,
             )
         retry = f"Then retry with --uses {escape(gw_name)}."
         model_module = require_gateway(project_ctx.src_pkg_root, gw_name, retry=retry)
-        result.append(_gateway_context(gw_name, model_module))
+        contract = load_gateway_contract(project_ctx, gw_name, model_module)
+        result.append(_gateway_context(gw_name, model_module, contract))
     return result
 
 
@@ -108,7 +110,7 @@ def _generate_use_case_impl(name: str, dry_run: bool, uses: str | None) -> None:
     if gateways:
         builder.add_param("gateways", gateways)
 
-    created = build_and_persist(UseCaseFactory(), builder)
+    created = build_with_gateway_stubs(UseCaseFactory(), builder)
 
     if dry_run:
         print_dry_run_tree(module, created, project_root)
@@ -126,7 +128,7 @@ def _generate_use_case_impl(name: str, dry_run: bool, uses: str | None) -> None:
         _warn_missing_adapters(project_ctx.src_pkg_root, gateways)
 
 
-def _warn_missing_adapters(src_pkg_root: Path, gateways: list[dict[str, str]]) -> None:
+def _warn_missing_adapters(src_pkg_root: Path, gateways: list[dict[str, object]]) -> None:
     """Print a hint for each gateway that has no wireup adapter yet."""
     missing = set(find_missing_adapters(src_pkg_root))
     for gw in gateways:
@@ -134,7 +136,7 @@ def _warn_missing_adapters(src_pkg_root: Path, gateways: list[dict[str, str]]) -
             console.print(
                 f"[yellow]⚠[/yellow]  No adapter implements [bold]{gw['class_name']}[/bold] yet.\n"
                 f"   Run: [dim]scaffold gda --type generic "
-                f"--name {to_snake_case(gw['class_name'])}_adapter --gateway {gw['name']}[/dim]"
+                f"--name {to_snake_case(str(gw['class_name']))}_adapter --gateway {gw['name']}[/dim]"
             )
 
 
@@ -150,7 +152,7 @@ def register(app: typer.Typer) -> None:
                 "--uses",
                 help=(
                     "Comma-separated domain gateways to inject, by file name without .py (e.g. order_repository). "
-                    "Gateways only."
+                    "Gateways only; the test fakes get stubs for their abstract methods."
                 ),
                 rich_help_panel="Options",
             ),

@@ -3,17 +3,18 @@
 from __future__ import annotations
 
 from enum import StrEnum
-from pathlib import Path
-from typing import Annotated
+from typing import TYPE_CHECKING, Annotated
 
 import typer
+from rich.markup import escape
 
 from scaffold_ca_python.commands._shared import (
     DryRun,
-    build_and_persist,
+    build_with_gateway_stubs,
     console,
     ensure_absent,
     fail,
+    load_gateway_contract,
     print_dry_run_tree,
     print_pending_dependencies,
     register_with_alias,
@@ -28,6 +29,10 @@ from scaffold_ca_python.core.project_detector import resolve_tests_root
 from scaffold_ca_python.core.wiring_utils import sync_wiring_marker
 from scaffold_ca_python.factory.driven_adapters import DRIVEN_ADAPTER_FACTORIES
 from scaffold_ca_python.models.context import ModuleContext
+
+if TYPE_CHECKING:
+    from scaffold_ca_python.factory.driven_adapters.base import DrivenAdapterFactory
+    from scaffold_ca_python.models.context import ProjectContext
 
 _GDA_HELP = "Scaffold a driven adapter and test stub. Alias 'gda'."
 _GDA_EPILOG = (
@@ -58,16 +63,30 @@ def _apply_driver_param(builder: ModuleBuilder, type_: str, driver: DbDriver | N
         builder.add_param("driver", resolved)
 
 
-def _apply_gateway_param(builder: ModuleBuilder, src_pkg_root: Path, gateway: str) -> None:
+def _apply_gateway_param(
+    builder: ModuleBuilder,
+    project_ctx: ProjectContext,
+    gateway: str,
+    factory: DrivenAdapterFactory,
+) -> None:
     if not gateway.strip():
         fail("--gateway is empty.", hint="Pass a gateway name, or leave --gateway out.")
-    model_module = require_gateway(src_pkg_root, gateway)
+    model_module = require_gateway(project_ctx.src_pkg_root, gateway)
+    contract = load_gateway_contract(project_ctx, gateway, model_module)
+    class_name = to_pascal_case(gateway)
+    for method in contract.methods:
+        if method.name in type(factory).helper_methods:
+            console.print(
+                f"[dim]The adapter already has '{escape(method.name)}', so it gets no stub for "
+                f"{class_name}.{escape(method.name)}: check that the signatures match.[/dim]"
+            )
     builder.add_param(
         "gateway",
         {
             "name": gateway,
-            "class_name": to_pascal_case(gateway),
+            "class_name": class_name,
             "model_module": model_module,
+            "contract": contract,
         },
     )
 
@@ -115,9 +134,9 @@ def _generate_driven_adapter_impl(
     _apply_driver_param(builder, type_, driver)
 
     if gateway is not None:
-        _apply_gateway_param(builder, project_ctx.src_pkg_root, gateway)
+        _apply_gateway_param(builder, project_ctx, gateway, factory)
 
-    created = build_and_persist(factory, builder)
+    created = build_with_gateway_stubs(factory, builder)
 
     if dry_run:
         print_dry_run_tree(subdir, created, project_root)
@@ -155,7 +174,10 @@ def register(app: typer.Typer) -> None:
             str | None,
             typer.Option(
                 "--gateway",
-                help="Domain gateway ABC this adapter implements, by file name without .py (e.g. book_repository).",
+                help=(
+                    "Domain gateway ABC this adapter implements, by file name without .py (e.g. book_repository). "
+                    "Its abstract methods get stubs."
+                ),
                 rich_help_panel="Options",
             ),
         ] = None,
