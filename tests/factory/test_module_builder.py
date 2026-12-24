@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from scaffold_ca_python.core.gateway_contract import ImportSpec
+from scaffold_ca_python.core.import_merge import ImportBlockError
 from scaffold_ca_python.core.module_builder import ModuleBuilder
 from scaffold_ca_python.models.context import ModuleContext, ProjectContext
 from tests.helpers import write_minimal_pyproject
@@ -94,6 +96,73 @@ def test_render_delegates_to_template_renderer(tmp_path: Path) -> None:
 
     assert out == "# rendered"
     assert stub.calls == [("x.jinja2", {"a": 1})]
+
+
+class _SourceRenderer:
+    def __init__(self, source: str) -> None:
+        self.source = source
+
+    def render(self, template_name: str, context: object) -> str:
+        del template_name, context
+        return self.source
+
+
+def _rendering_builder(root: Path, source: str) -> ModuleBuilder:
+    return ModuleBuilder(
+        project_root=root,
+        project_ctx=_project_ctx(),
+        dry_run=False,
+        template_renderer=_SourceRenderer(source),  # type: ignore[arg-type]
+    )
+
+
+def test_add_rendered_adds_imports_to_their_sections(tmp_path: Path) -> None:
+    builder = _rendering_builder(tmp_path, "import os\n\nimport wireup\n\nfrom ms_demo.domain import x\n\nX = 1\n")
+    target = tmp_path / "a.py"
+
+    builder.add_rendered(
+        target,
+        "a.py.jinja2",
+        {},
+        imports=[ImportSpec(module="sys"), ImportSpec(module="ms_demo.domain.model", name="Book")],
+    )
+    builder.persist()
+
+    assert target.read_text(encoding="utf-8") == (
+        "import os\nimport sys\n\nimport wireup\n\n"
+        "from ms_demo.domain import x\nfrom ms_demo.domain.model import Book\n\nX = 1\n"
+    )
+
+
+def test_add_rendered_without_imports_keeps_the_rendered_text(tmp_path: Path) -> None:
+    source = "import os\n# not parsed, since there is nothing to add\nimport sys\n"
+    builder = _rendering_builder(tmp_path, source)
+    target = tmp_path / "a.py"
+
+    builder.add_rendered(target, "a.py.jinja2", {})
+    builder.persist()
+
+    assert target.read_text(encoding="utf-8") == source
+
+
+def test_add_rendered_names_the_template_whose_imports_cannot_be_extended(tmp_path: Path) -> None:
+    builder = _rendering_builder(tmp_path, "# rendered\n")
+
+    with pytest.raises(ImportBlockError, match=r"^Template 'adapter\.py\.jinja2': The rendered module has no import"):
+        builder.add_rendered(tmp_path / "a.py", "adapter.py.jinja2", {}, imports=[ImportSpec(module="sys")])
+
+    assert builder.persist() == []
+
+
+def test_add_rendered_with_imports_keeps_the_overwrite_flag(tmp_path: Path) -> None:
+    target = tmp_path / "a.py"
+    target.write_text("old\n", encoding="utf-8")
+    builder = _rendering_builder(tmp_path, "import os\n")
+
+    builder.add_rendered(target, "a.py.jinja2", {}, imports=[ImportSpec(module="sys")], overwrite=True)
+    builder.persist()
+
+    assert target.read_text(encoding="utf-8") == "import os\nimport sys\n"
 
 
 def test_persist_real_writes_file(tmp_path: Path) -> None:

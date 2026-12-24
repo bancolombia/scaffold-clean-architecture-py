@@ -6,6 +6,8 @@ from abc import ABC
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from scaffold_ca_python.core.gateway_contract import GatewayContract, ImportSpec
+from scaffold_ca_python.core.gateway_stubs import stub_methods, stub_tests
 from scaffold_ca_python.core.project_detector import resolve_tests_root
 from scaffold_ca_python.core.wiring_utils import append_test_once
 
@@ -31,6 +33,20 @@ class DrivenAdapterFactory(ABC):
     runtime_dependencies: ClassVar[tuple[str, ...]] = ()
     test_group_dependencies: ClassVar[tuple[str, ...]] = ()
 
+    # Stubs for the abstract methods of a bound gateway.
+    adapter_template: ClassVar[str] = ""
+    """Template (in ``src_files``) of the class that implements the gateway; its file gets the stubs' imports."""
+    adapter_test_template: ClassVar[str] = ""
+    """Test template that renders one test per stub; its file gets ``ANY`` when a stub test passes arguments."""
+    helper_methods: ClassVar[frozenset[str]] = frozenset()
+    """Methods the adapter class already defines; a gateway method with one of these names gets no stub."""
+    stub_comments: ClassVar[tuple[str, ...]] = ()
+    """Comment lines at the top of each stub, showing the adapter's access pattern."""
+    stub_test_fixture: ClassVar[str] = "adapter: {class_name}"
+    """Parameter of each stub test (formatted with the template context); empty for none."""
+    stub_test_target: ClassVar[str] = "adapter"
+    """Expression each stub test calls the method on (formatted with the template context)."""
+
     def module_name(self, name: str | None) -> str | None:
         """Return the module directory name: fixed_name if set, else the user-supplied name."""
         return self.fixed_name or name
@@ -48,6 +64,42 @@ class DrivenAdapterFactory(ABC):
         ctx = dict(builder.base_context())
         ctx["gateway"] = builder.get_param("gateway", default=None)
         return ctx
+
+    @staticmethod
+    def gateway_contract(ctx: dict[str, Any]) -> GatewayContract:
+        """Return the contract of the bound gateway (empty when there is none)."""
+        gateway = ctx.get("gateway")
+        contract = gateway.get("contract") if isinstance(gateway, dict) else None
+        return contract if isinstance(contract, GatewayContract) else GatewayContract()
+
+    def add_stub_context(self, ctx: dict[str, Any]) -> None:
+        """Add ``gateway_stubs`` and ``gateway_stub_tests``, the data the stub macros render."""
+        cls = type(self)
+        methods = self.gateway_contract(ctx).methods
+        ctx["stub_comments"] = list(cls.stub_comments)
+        ctx["stub_test_fixture"] = cls.stub_test_fixture.format(**ctx)
+        ctx["stub_test_target"] = cls.stub_test_target.format(**ctx)
+        ctx["gateway_stubs"] = stub_methods(methods, skip=cls.helper_methods)
+        ctx["gateway_stub_tests"] = stub_tests(
+            methods,
+            fixture=ctx["stub_test_fixture"],
+            target=ctx["stub_test_target"],
+            skip=cls.helper_methods,
+        )
+
+    def stub_imports(self, ctx: dict[str, Any], template: str, *, test: bool) -> list[ImportSpec]:
+        """Return the imports the file rendered from *template* needs for the stubs (none when nothing is stubbed)."""
+        cls = type(self)
+        if test:
+            if template != cls.adapter_test_template:
+                return []
+            uses_any = any(entry["args"] for entry in ctx["gateway_stub_tests"])
+            return [ImportSpec(module="unittest.mock", name="ANY")] if uses_any else []
+        if template != cls.adapter_template:
+            return []
+        contract = self.gateway_contract(ctx)
+        stubbed = [m for m in contract.methods if m.name not in cls.helper_methods]
+        return list(contract.imports_for(stubbed))
 
     def test_file_specs(self, builder: ModuleBuilder) -> tuple[FileSpec, ...]:
         del builder
@@ -67,15 +119,18 @@ class DrivenAdapterFactory(ABC):
         src_dir = type(self).adapter_src_dir(builder, module)
         test_dir = type(self).adapter_test_dir(builder, module)
         ctx = self.adapter_context(builder)
+        self.add_stub_context(ctx)
         tpl_base = type(self).template_pkg
 
         for dest, tpl in type(self).src_files:
-            builder.add_rendered(src_dir / dest, f"{tpl_base}/{tpl}", ctx)
+            imports = self.stub_imports(ctx, tpl, test=False)
+            builder.add_rendered(src_dir / dest, f"{tpl_base}/{tpl}", ctx, imports=imports)
 
         self.append_wiring_test(builder, ctx)
 
         for dest, tpl in self.test_file_specs(builder):
-            builder.add_rendered(test_dir / dest, f"{tpl_base}/{tpl}", ctx)
+            imports = self.stub_imports(ctx, tpl, test=True)
+            builder.add_rendered(test_dir / dest, f"{tpl_base}/{tpl}", ctx, imports=imports)
 
         for dep in type(self).runtime_dependencies:
             builder.add_dependency(dep)

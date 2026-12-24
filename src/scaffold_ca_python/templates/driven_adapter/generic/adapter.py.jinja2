@@ -1,3 +1,4 @@
+{%- from "_shared/gateway_stubs.jinja2" import method_stubs -%}
 """{{ class_name }} async driven adapter."""
 
 from __future__ import annotations
@@ -31,4 +32,4 @@ class {{ class_name }}Adapter:
         Raises:
             NotImplementedError: Replace with the concrete implementation.
         """
-        raise NotImplementedError
+        raise NotImplementedError{{ method_stubs(gateway_stubs) }}

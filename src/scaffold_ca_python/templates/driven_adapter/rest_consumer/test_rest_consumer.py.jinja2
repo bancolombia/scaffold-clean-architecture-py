@@ -1,3 +1,4 @@
+{%- from "_shared/gateway_stubs.jinja2" import stub_tests -%}
 """Tests for RestConsumerAdapter."""
 
 from __future__ import annotations
@@ -30,4 +31,4 @@ async def test_get_returns_response(adapter: RestConsumerAdapter) -> None:
 async def test_post_returns_response(adapter: RestConsumerAdapter) -> None:
     respx.post("https://example.com/items").mock(return_value=httpx.Response(201))
     response = await adapter.post("/items", json={"name": "test"})
-    assert response.status_code == 201
+    assert response.status_code == 201{{ stub_tests(gateway_stub_tests, stub_test_fixture, stub_test_target) }}

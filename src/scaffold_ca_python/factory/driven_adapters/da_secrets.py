@@ -18,4 +18,8 @@ class DrivenAdapterSecrets(DrivenAdapterFactory):
         ("secrets_adapter.py", "secrets_adapter.py.jinja2"),
     )
     test_files: ClassVar[tuple[tuple[str, str], ...]] = (("test_secrets_adapter.py", "test_secrets_adapter.py.jinja2"),)
+    adapter_template: ClassVar[str] = "secrets_adapter.py.jinja2"
+    adapter_test_template: ClassVar[str] = "test_secrets_adapter.py.jinja2"
+    helper_methods: ClassVar[frozenset[str]] = frozenset({"__init__", "get_secret", "set_secret"})
+    stub_test_fixture: ClassVar[str] = "adapter: SecretsAdapter"
     runtime_dependencies: ClassVar[tuple[str, ...]] = (BOTO3, PYDANTIC_SETTINGS)

@@ -1,0 +1,34 @@
+{#- Stubs for the abstract methods of a gateway, and one test per stub. The data comes from core/gateway_stubs.py. -#}
+{%- macro method_stubs(methods, comments=[]) -%}
+{%- for m in methods %}
+
+{% for d in m.decorators %}    @{{ d }}
+{% endfor %}    {% if m.is_async %}async {% endif %}def {{ m.name }}{{ m.type_params }}(
+{%- if m.wrap %}
+{% for p in m.params %}        {{ p }},
+{% endfor %}    )
+{%- else %}{{ m.params | join(", ") }}){% endif %}
+{%- if m.returns %} -> {{ m.returns }}{% endif %}:
+{% for c in (comments if m.is_async else []) %}        # {{ c }}
+{% endfor %}        raise NotImplementedError
+{%- endfor %}
+{%- endmacro %}
+
+{%- macro stub_tests(tests, fixture, target) -%}
+{%- for t in tests %}
+
+
+{% if t.is_async %}async {% endif %}def test_{{ t.name }}_raises_not_implemented(
+{%- if t.wrap_def %}
+    {{ fixture }},
+)
+{%- else %}{{ fixture }}){% endif %} -> None:
+    with pytest.raises(NotImplementedError):
+{% if t.access == "property" %}        _ = {{ target }}.{{ t.name }}
+{%- elif t.wrap_call %}        {% if t.is_async %}await {% endif %}{{ target }}.{{ t.name }}(
+{% for a in t.args %}            {{ a }},
+{% endfor %}        )
+{%- else %}        {% if t.is_async %}await {% endif %}{{ target }}.{{ t.name }}({{ t.args | join(", ") }})
+{%- endif %}
+{%- endfor %}
+{%- endmacro %}

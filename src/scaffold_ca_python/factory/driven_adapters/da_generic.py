@@ -19,6 +19,10 @@ class DrivenAdapterGeneric(DrivenAdapterFactory):
         ("__init__.py", "__init__.py.jinja2"),
         ("adapter.py", "adapter.py.jinja2"),
     )
+    adapter_template: ClassVar[str] = "adapter.py.jinja2"
+    adapter_test_template: ClassVar[str] = "test_adapter.py.jinja2"
+    helper_methods: ClassVar[frozenset[str]] = frozenset({"execute"})
+    stub_test_fixture: ClassVar[str] = "adapter: {class_name}Adapter"
 
     def module_dir(self, builder: ModuleBuilder) -> str:
         assert builder.module_ctx is not None

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 from pydantic import BaseModel
 
 from scaffold_ca_python.core.file_writer import FileWriter, append_text, insert_after_text
+from scaffold_ca_python.core.import_merge import ImportBlockError, add_imports
 from scaffold_ca_python.core.pyproject_writer import (
     inject_dependencies,
     inject_group_dependencies,
@@ -25,6 +26,9 @@ from scaffold_ca_python.models.file_operation import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from scaffold_ca_python.core.gateway_contract import ImportSpec
     from scaffold_ca_python.models.context import ModuleContext, ProjectContext
 
 
@@ -116,9 +120,21 @@ class ModuleBuilder:
         ctx: BaseModel | dict[str, Any],
         *,
         overwrite: bool = False,
+        imports: Iterable[ImportSpec] = (),
     ) -> None:
-        """Render *template* with *ctx* and queue a file creation."""
+        """Render *template* with *ctx* and queue a file creation.
+
+        *imports* are added to the rendered module's import block, in the place ruff's isort rules give them.
+        Raises ``ImportBlockError``, naming the template, when its import block can't take them.
+        """
         content = self.render(template, ctx)
+        wanted = list(imports)
+        if wanted:
+            try:
+                content = add_imports(content, wanted, self.project_ctx.python_package)
+            except ImportBlockError as exc:
+                msg = f"Template '{template}': {exc}"
+                raise ImportBlockError(msg) from exc
         self.add_file(path, content, overwrite=overwrite)
 
     def add_dependency(self, package: str, *, group: str | None = None) -> None:
