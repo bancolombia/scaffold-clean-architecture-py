@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import subprocess
 from collections.abc import Callable, Iterable
+from keyword import iskeyword
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Literal, NoReturn, cast, overload
 
@@ -217,10 +218,12 @@ def require_wireup_project(ctx: ProjectContext) -> None:
 
 def list_gateways(src_pkg_root: Path) -> list[str]:
     """Return the sorted gateway module names under domain/model/*/gateways/."""
-    gateways_base = src_pkg_root / "domain" / "model"
-    if not gateways_base.is_dir():
-        return []
-    return sorted(p.stem for p in gateways_base.glob("*/gateways/*.py") if p.stem != "__init__")
+    return sorted(p.stem for p in _gateway_files(src_pkg_root))
+
+
+def _gateway_files(src_pkg_root: Path) -> list[Path]:
+    files = (src_pkg_root / "domain" / "model").glob("*/gateways/*.py")
+    return sorted(p for p in files if p.stem != "__init__" and p.is_file())
 
 
 def gateway_not_found_hint(src_pkg_root: Path, *, retry: str = "") -> str:
@@ -234,14 +237,26 @@ def gateway_not_found_hint(src_pkg_root: Path, *, retry: str = "") -> str:
 
 
 def find_gateway(src_pkg_root: Path, gateway_name: str) -> str | None:
-    """Walk domain/model/*/gateways/ and return the model directory name if the gateway file is found."""
-    gateways_base = src_pkg_root / "domain" / "model"
-    if not gateways_base.is_dir():
-        return None
-    for model_dir in gateways_base.iterdir():
-        if not model_dir.is_dir():
-            continue
-        gateway_file = model_dir / "gateways" / f"{gateway_name}.py"
-        if gateway_file.exists():
-            return model_dir.name
-    return None
+    """Return the name of the model directory whose ``gateways/`` folder has *gateway_name*, or None.
+
+    The name is compared with the files on disk, never joined into a path: ``../x``, or other capitals on a
+    case-insensitive file system, would find a file that the generated import can't reach.
+    """
+    return next((p.parents[1].name for p in _gateway_files(src_pkg_root) if p.stem == gateway_name), None)
+
+
+def require_gateway(src_pkg_root: Path, gateway_name: str, *, retry: str = "") -> str:
+    """Return the model directory of a gateway, exiting 1 when it has no file or Python can't import that file."""
+    name = escape(gateway_name)
+    model_module = find_gateway(src_pkg_root, gateway_name)
+    if model_module is None:
+        fail(
+            f"Gateway '{name}' not found in domain/model/*/gateways/.",
+            hint=gateway_not_found_hint(src_pkg_root, retry=retry),
+        )
+    if not gateway_name.isidentifier() or iskeyword(gateway_name):
+        fail(
+            f"Gateway file '{name}.py' can't be imported: '{name}' is not a valid Python module name.",
+            hint="Rename the file, for example to snake_case, and run the command again.",
+        )
+    return model_module

@@ -14,11 +14,10 @@ from scaffold_ca_python.commands._shared import (
     console,
     ensure_absent,
     fail,
-    find_gateway,
-    gateway_not_found_hint,
     print_dry_run_tree,
     print_pending_dependencies,
     register_with_alias,
+    require_gateway,
     require_wireup_context,
     show_help_if_missing,
     validate_name_or_exit,
@@ -60,12 +59,9 @@ def _apply_driver_param(builder: ModuleBuilder, type_: str, driver: DbDriver | N
 
 
 def _apply_gateway_param(builder: ModuleBuilder, src_pkg_root: Path, gateway: str) -> None:
-    model_module = find_gateway(src_pkg_root, gateway)
-    if model_module is None:
-        fail(
-            f"Gateway '{gateway}' not found in domain/model/*/gateways/.",
-            hint=gateway_not_found_hint(src_pkg_root),
-        )
+    if not gateway.strip():
+        fail("--gateway is empty.", hint="Pass a gateway name, or leave --gateway out.")
+    model_module = require_gateway(src_pkg_root, gateway)
     builder.add_param(
         "gateway",
         {
@@ -118,7 +114,7 @@ def _generate_driven_adapter_impl(
 
     _apply_driver_param(builder, type_, driver)
 
-    if gateway:
+    if gateway is not None:
         _apply_gateway_param(builder, project_ctx.src_pkg_root, gateway)
 
     created = build_and_persist(factory, builder)
@@ -159,7 +155,7 @@ def register(app: typer.Typer) -> None:
             str | None,
             typer.Option(
                 "--gateway",
-                help="Domain gateway ABC this adapter implements (e.g. book_repository).",
+                help="Domain gateway ABC this adapter implements, by file name without .py (e.g. book_repository).",
                 rich_help_panel="Options",
             ),
         ] = None,

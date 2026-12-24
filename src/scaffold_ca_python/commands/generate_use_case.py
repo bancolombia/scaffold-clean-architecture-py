@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+from rich.markup import escape
 
 from scaffold_ca_python.commands._shared import (
     DryRun,
@@ -13,10 +14,9 @@ from scaffold_ca_python.commands._shared import (
     console,
     ensure_absent,
     fail,
-    find_gateway,
-    gateway_not_found_hint,
     print_dry_run_tree,
     register_with_alias,
+    require_gateway,
     require_wireup_context,
     show_help_if_missing,
     validate_name_or_exit,
@@ -47,11 +47,24 @@ def _is_helper_or_adapter(pkg_root: Path, name: str) -> bool:
     return False
 
 
+def _split_uses(uses: str) -> list[str]:
+    """Split the --uses value, exiting 1 on an empty or repeated name."""
+    gateway_names = [g.strip() for g in uses.split(",")]
+    if not all(gateway_names):
+        fail(
+            "--uses has an empty gateway name.",
+            hint="Separate the names with one comma (--uses book_repository,order_repository), or leave --uses out.",
+        )
+    repeated = next((name for name in gateway_names if gateway_names.count(name) > 1), None)
+    if repeated is not None:
+        fail(f"--uses repeats '{escape(repeated)}'.", hint="Pass each gateway once.")
+    return gateway_names
+
+
 def _validate_gateways(project_ctx: ProjectContext, uses: str) -> list[dict[str, str]]:
     """Parse and validate the --uses value; return list of gateway context dicts."""
-    gateway_names = [g.strip() for g in uses.split(",") if g.strip()]
     result = []
-    for gw_name in gateway_names:
+    for gw_name in _split_uses(uses):
         if _is_helper_or_adapter(project_ctx.src_pkg_root, gw_name):
             fail(
                 f"'{gw_name}' is an infrastructure module (helper or adapter), not a gateway.",
@@ -61,12 +74,8 @@ def _validate_gateways(project_ctx: ProjectContext, uses: str) -> list[dict[str,
                     "Define an ABC gateway in domain/model/<model>/gateways/ instead."
                 ),
             )
-        model_module = find_gateway(project_ctx.src_pkg_root, gw_name)
-        if model_module is None:
-            fail(
-                f"Gateway '{gw_name}' not found in domain/model/*/gateways/.",
-                hint=gateway_not_found_hint(project_ctx.src_pkg_root, retry=f"Then retry with --uses {gw_name}."),
-            )
+        retry = f"Then retry with --uses {escape(gw_name)}."
+        model_module = require_gateway(project_ctx.src_pkg_root, gw_name, retry=retry)
         result.append(_gateway_context(gw_name, model_module))
     return result
 
@@ -93,7 +102,7 @@ def _generate_use_case_impl(name: str, dry_run: bool, uses: str | None) -> None:
             hint="Choose a different name or remove the existing file first.",
         )
 
-    gateways = _validate_gateways(project_ctx, uses) if uses else []
+    gateways = _validate_gateways(project_ctx, uses) if uses is not None else []
 
     builder = ModuleBuilder(project_root=project_root, project_ctx=project_ctx, module_ctx=module_ctx, dry_run=dry_run)
     if gateways:
@@ -125,7 +134,7 @@ def _warn_missing_adapters(src_pkg_root: Path, gateways: list[dict[str, str]]) -
             console.print(
                 f"[yellow]⚠[/yellow]  No adapter implements [bold]{gw['class_name']}[/bold] yet.\n"
                 f"   Run: [dim]scaffold gda --type generic "
-                f"--name {gw['name']}_adapter --gateway {gw['name']}[/dim]"
+                f"--name {to_snake_case(gw['class_name'])}_adapter --gateway {gw['name']}[/dim]"
             )
 
 
@@ -139,7 +148,10 @@ def register(app: typer.Typer) -> None:
             str | None,
             typer.Option(
                 "--uses",
-                help="Comma-separated domain gateway names to inject (e.g. order_repository). Gateways only.",
+                help=(
+                    "Comma-separated domain gateways to inject, by file name without .py (e.g. order_repository). "
+                    "Gateways only."
+                ),
                 rich_help_panel="Options",
             ),
         ] = None,

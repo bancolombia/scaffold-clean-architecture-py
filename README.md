@@ -213,6 +213,22 @@ scaffold gda --type secrets
 scaffold gda --type generic --name order_repository_adapter --gateway order_repository
 ```
 
+#### Gateway names
+
+`--gateway` and `--uses` take the name of a file in `domain/model/*/gateways/`, without `.py`. `scaffold gm` names it `<model>_repository`, but a file you named yourself works too (`BookRepository`, `_legacy_book`). The generated code imports the class with that name in PascalCase (`BookRepository`, `LegacyBook`).
+
+The command exits with code 1 and a hint, before writing anything, for:
+
+| Value | What version 1.3.1 did |
+|---|---|
+| `--gateway ""`, `--uses ""`, `--uses ","` | Left the gateway out without telling you |
+| `--uses "book_repository,"`, `--uses "a,,b"` | Skipped the empty name |
+| `--uses "book_repository,book_repository"` | Generated a constructor with a repeated parameter |
+| A path, or capitals that differ from the file's | Generated an import that fails |
+| A file Python can't import, such as `book-store.py` or `class.py` | Generated code with a syntax error |
+
+When you upgrade, check the scripts that build `--uses` or `--gateway` from a variable: an empty value or a trailing comma used to pass.
+
 #### SQLAlchemy async adapter
 
 `--type sqlalchemy` generates an async SQLAlchemy 2 adapter: settings, engine and session factory, a declarative `Base`, an example repository and a test that runs against in-memory SQLite.
