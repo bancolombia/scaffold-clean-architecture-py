@@ -18,7 +18,7 @@ steps:
       uv sync --all-extras
     displayName: "Install dependencies"
 
-  - script: uv run ruff check src/ tests/
+  - script: uv run ruff check .
     displayName: "Lint (ruff)"
 
   - script: uv run mypy src/

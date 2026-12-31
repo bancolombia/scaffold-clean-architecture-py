@@ -21,6 +21,7 @@ PENDING_KINDS: dict[str, str] = {
 
 AUTOMATED_KINDS: frozenset[str] = frozenset(
     {
+        "pipeline_lint_target",
         "pyproject_update",
         "wiring_created",
         "wiring_test_created",

@@ -56,6 +56,7 @@ A container module is deleted only when none of its providers produced a pending
 
 | kind | Meaning |
 |------|---------|
+| `pipeline_lint_target` | An unmodified generated CI pipeline now lints the project root |
 | `pyproject_update` | Dependency swap, `mypy` dev dependency, ruff/pytest keys, `scaffold_version` |
 | `wiring_created` | `application/config/wiring.py` (package-scan `INJECTABLES`) |
 | `wiring_test_created` | `src/tests/application/config/test_wiring.py` with `MISSING_ADAPTERS` computed |
