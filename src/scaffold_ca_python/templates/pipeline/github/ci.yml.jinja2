@@ -25,7 +25,7 @@ jobs:
         run: uv sync --all-extras
 
       - name: Lint (ruff)
-        run: uv run ruff check src/ tests/
+        run: uv run ruff check .
 
       - name: Type check (mypy)
         run: uv run mypy src/

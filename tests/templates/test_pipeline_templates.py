@@ -12,9 +12,9 @@ def _project() -> ProjectContext:
 # github
 
 
-def test_github_has_ruff_step() -> None:
+def test_github_lints_the_project_root() -> None:
     out = renderer.render_string(_tmpl("pipeline/github/ci.yml.jinja2"), _project().model_dump())
-    assert "ruff" in out
+    assert "run: uv run ruff check ." in out
 
 
 def test_github_has_mypy_step() -> None:
@@ -36,9 +36,9 @@ def test_github_has_coverage_gate_80() -> None:
 # azure
 
 
-def test_azure_has_ruff_step() -> None:
+def test_azure_lints_the_project_root() -> None:
     out = renderer.render_string(_tmpl("pipeline/azure/azure_pipelines.yml.jinja2"), _project().model_dump())
-    assert "ruff" in out
+    assert "script: uv run ruff check ." in out
 
 
 def test_azure_has_mypy_step() -> None:

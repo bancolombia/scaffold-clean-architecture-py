@@ -313,6 +313,9 @@ scaffold gpipe --provider github
 scaffold gpipe --provider azure
 ```
 
+Generated pipelines lint the whole project, including tests under `src/tests/`. For existing pipelines,
+see [migrating the lint step](docs/migration/pipeline-lint-target.md).
+
 ### `scaffold vs`
 
 ```bash
